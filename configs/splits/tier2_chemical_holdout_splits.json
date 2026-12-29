@@ -1,0 +1,107 @@
+{
+  "schema_version": "2.0",
+  "splits": [
+    {
+      "split_id": "tier2_gse229617_reh_evercode_smoketest",
+      "dataset_id": "tier2_gse229617_reh_evercode_drug_screen",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "drug_name",
+      "train_ids": ["DMSO", "fludarabine", "5-azacytidine"],
+      "calibration_ids": ["dexamethasone"],
+      "test_ids": ["imatinib", "XRP44X"],
+      "zero_shot_only": false,
+      "notes": "Milestone 3 compact Parse Evercode smoke-test split (18k Reh B-ALL cells; excluded from scBaseCount 10x-only STARsolo pipeline and all foundation model perturbation corpora)."
+    },
+    {
+      "split_id": "tier2_tahoe100m_5cellline_zeroshot_holdout",
+      "dataset_id": "tier2_tahoe100m_zeroshot_cellline_holdout",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "unseen_drug_cell_combo",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [
+        "A549",
+        "HCT116",
+        "HT-29",
+        "LOX-IMVI",
+        "MCF7",
+        "NCI-H460",
+        "SW480",
+        "U-251MG"
+      ],
+      "calibration_ids": ["BT-549", "SK-MEL-2"],
+      "test_ids": ["C32", "HOP-62", "HepG2/C3A", "Hs 766T", "PANC-1"],
+      "zero_shot_only": false,
+      "notes": "Intersected 5 held-out cell lines from Arc STATE, CellGemma 'Tahoe Unseen Pert./Cell', and Tahoe-x1 OOD manifests across multi-dose oncology compounds."
+    },
+    {
+      "split_id": "tier2_tahoe100m_quarantined_compound_moa_holdout",
+      "dataset_id": "tier2_tahoe100m_quarantined_compound_holdout",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "unseen_drug_cell_combo",
+      "split_axis": "drug_name",
+      "train_ids": [
+        "DMSO",
+        "trametinib",
+        "dabrafenib",
+        "erlotinib",
+        "paclitaxel",
+        "bortezomib",
+        "vorinostat",
+        "palbociclib"
+      ],
+      "calibration_ids": ["afatinib", "olaparib"],
+      "test_ids": [
+        "osimertinib",
+        "sotorasib",
+        "adagrasib",
+        "capivasertib",
+        "venetoclax",
+        "tazemetostat"
+      ],
+      "zero_shot_only": false,
+      "notes": "Strictly quarantined SMILES structures held out jointly across CellGemma ('Tahoe Unseen Perturbation'), Arc STATE, and Tahoe-x1 OOD evaluation slices."
+    },
+    {
+      "split_id": "tier2_figshare10298696_mixseq_chemical_combo_holdout",
+      "dataset_id": "tier2_figshare10298696_mixseq_chemical",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "drug_cell_combo",
+      "train_ids": [
+        "DMSO::A549",
+        "trametinib::A549",
+        "bortezomib::A549",
+        "DMSO::BT-549",
+        "palbociclib::BT-549",
+        "dabrafenib::SK-MEL-5"
+      ],
+      "calibration_ids": ["DMSO::MCF7", "taselisib::MCF7"],
+      "test_ids": [
+        "DMSO::PC9",
+        "afatinib::PC9",
+        "trametinib::PC9",
+        "navitoclax::PC9",
+        "AZD5591::MCF7",
+        "gemcitabine::MCF7",
+        "JQ1::SK-MEL-5",
+        "idasanutlin::A549",
+        "prexasertib::A549"
+      ],
+      "zero_shot_only": false,
+      "notes": "Figshare MIX-seq pan-cancer chemical perturbation split (absent from SRA scBaseCount, CELLxGENE, TISCH2, CellGemma 4 chemical decoders, and STATE)."
+    },
+    {
+      "split_id": "tier2_gse223779_alk_organoid_10x_calibration",
+      "dataset_id": "tier2_gse223779_alk_luad_organoid_tki",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "seen_calibration_only",
+      "split_axis": "drug_name",
+      "train_ids": ["DMSO"],
+      "calibration_ids": ["alectinib"],
+      "test_ids": ["lorlatinib"],
+      "zero_shot_only": false,
+      "notes": "Quarantined as seen_calibration_only (pre-2025 SRA 10x deposition); reserved for Parse-Evercode-to-10x_3p_v3 chemical ExpressionDecoder calibration."
+    }
+  ]
+}

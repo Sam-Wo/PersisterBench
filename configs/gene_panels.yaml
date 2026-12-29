@@ -1,0 +1,284 @@
+# PersisterBench Milestone 2 — Curated Translational Pharmacology & Persister Gene Panels
+# All symbols are strictly uppercase HGNC approved protein-coding gene symbols.
+# Sources:
+#   - Surfaceome: SURFY (Bausch-Fluck et al., PNAS 2018), Human Protein Atlas plasma-membrane
+#     annotations, and clinically validated ADC / bispecific / CAR-T oncology surface targets.
+#   - ABC Efflux: Human ATP-binding cassette drug efflux transporters + vault resistance proteins.
+#   - RTK / MAPK / Survival Bypass: Clinically documented kinase, Hippo-YAP, JAK-STAT, and BH3
+#     escape pathways under EGFR, ALK, BRAF/MEK, HER2, and cytotoxic therapies.
+#   - DTP Markers: Consensus drug-tolerant persister programs from Sharma 2010, Hangauer 2017,
+#     Rambow 2018, Oren 2021, Rehman 2021 (diapause), and Goyal 2023 (FateMap).
+
+schema_version: "2.0"
+
+surfaceome:
+  # Core Milestone-1 fixture surfaceome targets (25) + expanded clinical ADC/CAR-T surfaceome (55) = 80 genes
+  - EGFR
+  - ERBB2
+  - ERBB3
+  - ERBB4
+  - MET
+  - TACSTD2
+  - CD274
+  - PDCD1LG2
+  - AXL
+  - MERTK
+  - TYRO3
+  - IGF1R
+  - FGFR1
+  - FGFR2
+  - FGFR3
+  - FGFR4
+  - MUC1
+  - MUC16
+  - EPCAM
+  - CD44
+  - CD47
+  - ITGB1
+  - ITGAV
+  - ITGB3
+  - ITGB6
+  - CEACAM5
+  - CEACAM6
+  - MSLN
+  - FOLR1
+  - ROR1
+  - ROR2
+  - PTK7
+  - CD276
+  - VTCN1
+  - NECTIN4
+  - CLDN18
+  - CLDN6
+  - ENG
+  - NT5E
+  - CD70
+  - CD19
+  - CD22
+  - CD33
+  - CD38
+  - TNFRSF17
+  - GPRC5D
+  - FCRL5
+  - DLL3
+  - SEZ6
+  - CDH3
+  - CDH6
+  - CDH17
+  - LRRC15
+  - F3
+  - GPC3
+  - GPC1
+  - EPHA2
+  - EFNA4
+  - ALK
+  - RET
+  - KIT
+  - PDGFRA
+  - FLT3
+  - KDR
+  - PROM1
+  - THY1
+  - BSG
+  - SLC3A2
+  - SLC7A5
+  - SLC7A11
+  - TFRC
+  - ICAM1
+  - VCAM1
+  - PVR
+  - ULBP1
+  - ULBP2
+  - MICA
+  - MICB
+  - TNFRSF10B
+  - FAS
+
+abc_efflux:
+  - ABCB1
+  - ABCG2
+  - ABCC1
+  - ABCC2
+  - ABCC3
+  - ABCC4
+  - ABCC5
+  - ABCC6
+  - ABCC10
+  - ABCB4
+  - ABCB5
+  - ABCA1
+  - ABCA3
+  - MVP
+
+rtk_mapk_bypass:
+  - MET
+  - HGF
+  - AXL
+  - GAS6
+  - ERBB3
+  - NRG1
+  - FGFR1
+  - FGFR2
+  - FGF2
+  - IGF1R
+  - IGF2
+  - PDGFRA
+  - PDGFRB
+  - KIT
+  - RET
+  - ALK
+  - EPHA2
+  - NGFR
+  - KRAS
+  - NRAS
+  - HRAS
+  - BRAF
+  - RAF1
+  - ARAF
+  - MAP2K1
+  - MAP2K2
+  - MAPK1
+  - MAPK3
+  - DUSP4
+  - DUSP6
+  - SPRY2
+  - SPRY4
+  - SHOC2
+  - PTPN11
+  - SOS1
+  - GAB1
+  - PIK3CA
+  - PIK3CB
+  - AKT1
+  - AKT2
+  - MTOR
+  - RPS6KB1
+  - STAT3
+  - JAK1
+  - JAK2
+  - IL6
+  - IL6ST
+  - YAP1
+  - WWTR1
+  - TEAD1
+  - TEAD4
+  - CCN1
+  - CCN2
+  - BCL2
+  - BCL2L1
+  - MCL1
+  - BIRC5
+  - AURKA
+  - AURKB
+  - WNT5A
+  - FZD7
+  - CTNNB1
+
+dtp_markers:
+  # Union of canonical DTP subprograms (50 genes; strict superset of 15 fixture DTP markers)
+  - VIM
+  - ZEB1
+  - ZEB2
+  - SNAI1
+  - TWIST1
+  - CDKN1A
+  - CDKN1B
+  - GDF15
+  - CYP1A1
+  - ALDH1A1
+  - KDM5A
+  - GPX4
+  - FN1
+  - SERPINE1
+  - TGFB1
+  - CDKN1C
+  - BTG1
+  - BTG2
+  - GADD45A
+  - ATF4
+  - DDIT3
+  - NFE2L2
+  - HMOX1
+  - NQO1
+  - SLC7A11
+  - FTH1
+  - ACSL4
+  - ALDH1A3
+  - ALDH3A1
+  - KDM5B
+  - KDM6A
+  - KDM6B
+  - EZH2
+  - SETDB1
+  - BRD4
+  - NGFR
+  - AQP1
+  - RXRG
+  - NNMT
+  - CD36
+  - CPT1A
+  - PPARA
+  - NPC1L1
+  - APOE
+  - THBS1
+  - ITGA5
+  - TAGLN
+  - ACTA2
+  - AXL
+  - IGFBP3
+
+dtp_submodules:
+  diapause_and_slow_cycling:
+    - CDKN1A
+    - CDKN1B
+    - CDKN1C
+    - BTG1
+    - BTG2
+    - GADD45A
+    - GDF15
+    - ATF4
+    - DDIT3
+    - IGFBP3
+  emt_and_ncsc_plasticity:
+    - VIM
+    - ZEB1
+    - ZEB2
+    - SNAI1
+    - TWIST1
+    - FN1
+    - SERPINE1
+    - TGFB1
+    - NGFR
+    - AQP1
+    - RXRG
+    - THBS1
+    - ITGA5
+    - TAGLN
+    - ACTA2
+    - AXL
+  chromatin_remodeling:
+    - KDM5A
+    - KDM5B
+    - KDM6A
+    - KDM6B
+    - EZH2
+    - SETDB1
+    - BRD4
+    - NNMT
+  redox_ferroptosis_and_fao:
+    - GPX4
+    - CYP1A1
+    - ALDH1A1
+    - ALDH1A3
+    - ALDH3A1
+    - NFE2L2
+    - HMOX1
+    - NQO1
+    - SLC7A11
+    - FTH1
+    - ACSL4
+    - CD36
+    - CPT1A
+    - PPARA
+    - NPC1L1
+    - APOE

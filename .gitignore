@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.hf_staging/
+dist/
+build/
+*.egg-info/
+.env
+.env.*
+data/
+!fixtures/mock_50cells_200genes.h5ad
+antigravity_workspace_rules.md
+persisterbench_technical_specification.md

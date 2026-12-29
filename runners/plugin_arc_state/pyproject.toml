@@ -1,0 +1,41 @@
+# ==============================================================================
+# STRICT NON-COMMERCIAL LICENSE FIREWALL — OPTIONAL ARC STATE PLUGIN
+# ==============================================================================
+# NOTICE: Pretrained model weights and checkpoints from `ArcInstitute/state`
+# (`arc-state`) carry a NON-COMMERCIAL ACADEMIC LICENSE.
+#
+# This directory (`runners/plugin_arc_state/`) is an isolated, optional cloud
+# execution plugin completely separated from the Apache-2.0 core `persister_bench`
+# package (`src/persister_bench/`), `runners/cellgemma/`, and `runners/tahoex1/`.
+#
+# INVARIANTS:
+#   1. NEVER import `arc_state` or `state` inside `src/persister_bench/`.
+#   2. `arc-state` is installed strictly inside the isolated Modal container via
+#      `uv tool install arc-state` and invoked across a CLI process boundary.
+#   3. Data exchange with `persister_bench` occurs strictly via `.h5ad` and `.npy`
+#      files on disk (`/vol/persister_bench/`).
+# ==============================================================================
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "persister-bench-plugin-arc-state"
+version = "0.1.0"
+description = "Isolated optional cloud runner plugin for ArcInstitute/state (Non-Commercial weights firewall)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "LicenseRef-ArcState-NonCommercial-Plugin-Boundary" }
+dependencies = [
+    "anndata>=0.10.8",
+    "boto3>=1.35.0",
+    "modal>=0.73.0",
+    "numpy>=1.26.0",
+    "polars>=1.0.0",
+    "pyyaml>=6.0.1",
+    "scipy>=1.13.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]

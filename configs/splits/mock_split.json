@@ -1,0 +1,12 @@
+{
+  "split_id": "mock_fixture_v1",
+  "dataset_id": "mock_50cells_200genes",
+  "tier": "tier2_tahoe_holdout",
+  "leakage_status": "unseen_drug_cell_combo",
+  "split_axis": "patient_or_line_id",
+  "train_ids": ["PC9", "A549"],
+  "calibration_ids": ["PT01"],
+  "test_ids": ["MCF7", "PT02"],
+  "zero_shot_only": false,
+  "notes": "Synthetic 50x200 unit-test split partitioning PC9/A549 (train), PT01 (few-shot calibration), and MCF7/PT02 (held-out test) with zero donor/line overlap."
+}

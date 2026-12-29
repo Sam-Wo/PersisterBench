@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# SkyPilot spot-GPU job specification for tahoebio/Tahoe-x1 (3B) embedding extraction.
+# Launch with:
+#   sky launch --autodown -c pb-tahoex1 runners/tahoex1/skypilot_tahoex1.yaml --env DATASET_ID=tier2_gse229617_reh_evercode_drug_screen
+
+name: persister-bench-tahoex1-3b
+
+resources:
+  image_id: docker:ghcr.io/tahoebio/tahoe-x1:latest
+  accelerators:
+    A100-80GB: 1
+    L40S: 1
+    H100: 1
+  use_spot: true
+  disk_size: 150
+  autostop:
+    idle_minutes: 10
+    down: true
+
+envs:
+  DATASET_ID: tier2_gse229617_reh_evercode_drug_screen
+  CHUNK_SIZE: "2048"
+  BATCH_SIZE: "64"
+  R2_BUCKET_URI: r2://persister-bench-data
+  JOB_TIMEOUT_SECONDS: "3600"
+
+file_mounts:
+  /vol/persister_bench:
+    source: ${R2_BUCKET_URI}
+    mode: MOUNT
+
+workdir: .
+
+setup: |
+  pip install --no-cache-dir "anndata>=0.10.8" "polars>=1.0.0" "boto3>=1.35.0"
+
+run: |
+  set -euo pipefail
+  echo "[PersisterBench] Starting Tahoe-x1 3B extraction for ${DATASET_ID} (hard ceiling: 3600s)"
+  timeout --signal=TERM 3600 python runners/tahoex1/modal_extract_embeddings.py \
+    --standalone \
+    --dataset-id "${DATASET_ID}" \
+    --chunk-size "${CHUNK_SIZE}" \
+    --batch-size "${BATCH_SIZE}" \
+    --volume-root /vol/persister_bench
+  echo "[PersisterBench] Completed Tahoe-x1 3B shard checkpoints & embeddings in /vol/persister_bench"

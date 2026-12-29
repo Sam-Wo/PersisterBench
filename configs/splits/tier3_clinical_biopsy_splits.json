@@ -1,0 +1,134 @@
+{
+  "schema_version": "2.0",
+  "splits": [
+    {
+      "split_id": "tier3_egas00001004809_biokey_10x3p_decoder_calibration",
+      "dataset_id": "tier3_egas00001004809_bassez_biokey_breast",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "seen_calibration_only",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [
+        "BIOKEY_06",
+        "BIOKEY_07",
+        "BIOKEY_08",
+        "BIOKEY_09",
+        "BIOKEY_10"
+      ],
+      "calibration_ids": [
+        "BIOKEY_01",
+        "BIOKEY_02",
+        "BIOKEY_03",
+        "BIOKEY_04",
+        "BIOKEY_05"
+      ],
+      "test_ids": [
+        "BIOKEY_11_ablation_only",
+        "BIOKEY_12_ablation_only"
+      ],
+      "zero_shot_only": false,
+      "notes": "Quarantined seen_calibration_only (TISCH2-indexed): provides 5 paired pre/on-treatment 10x_3p_v3 patients for CellGemma-FewShot-Aligned ExpressionDecoder alignment prior to evaluating unseen GSE266919."
+    },
+    {
+      "split_id": "tier3_gse246613_shiao_10x5p_decoder_calibration",
+      "dataset_id": "tier3_gse246613_shiao_tnbc_serial_biopsies",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "seen_calibration_only",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [
+        "SHIAO_PT05",
+        "SHIAO_PT06",
+        "SHIAO_PT07",
+        "SHIAO_PT08"
+      ],
+      "calibration_ids": [
+        "SHIAO_PT01",
+        "SHIAO_PT02",
+        "SHIAO_PT03",
+        "SHIAO_PT04"
+      ],
+      "test_ids": [
+        "SHIAO_PT09_ablation_only",
+        "SHIAO_PT10_ablation_only"
+      ],
+      "zero_shot_only": false,
+      "notes": "Quarantined seen_calibration_only (pre-2025 SRA 10x_5p): provides 4 paired clinical patients for 10x_5p CellGemma-FewShot-Aligned ExpressionDecoder alignment prior to evaluating unseen SCP2079."
+    },
+    {
+      "split_id": "tier3_prjna591860_maynard_smartseq2_decoder_calibration",
+      "dataset_id": "tier3_prjna591860_maynard_nsclc_residual_disease",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "seen_calibration_only",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [
+        "LT_S05",
+        "LT_S06",
+        "LT_S07",
+        "LT_S08"
+      ],
+      "calibration_ids": [
+        "LT_S01",
+        "LT_S02",
+        "LT_S03",
+        "LT_S04"
+      ],
+      "test_ids": [
+        "LT_S09_ablation_only",
+        "LT_S10_ablation_only"
+      ],
+      "zero_shot_only": false,
+      "notes": "Quarantined seen_calibration_only (CELLxGENE lung atlas overlap): provides 4 paired TN/RD NSCLC patients for Smart-seq2 CellGemma-FewShot-Aligned ExpressionDecoder alignment prior to evaluating unseen GSE116237."
+    },
+    {
+      "split_id": "tier3_gse266919_tnbc_paired_biopsy_zeroshot_eval",
+      "dataset_id": "tier3_gse266919_tnbc_chemo_ici_paired",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [],
+      "calibration_ids": [],
+      "test_ids": [
+        "GSE266919_PT01",
+        "GSE266919_PT02",
+        "GSE266919_PT03",
+        "GSE266919_PT04",
+        "GSE266919_PT05",
+        "GSE266919_PT06",
+        "GSE266919_PT07",
+        "GSE266919_PT08"
+      ],
+      "zero_shot_only": true,
+      "notes": "Strictly unseen post-2025 10x_3p_v3 paired TNBC clinical biopsy test cohort (CopyKAT-confirmed malignant epithelial cells only; zero calibration leakage)."
+    },
+    {
+      "split_id": "tier3_scp2079_braf_crc_paired_biopsy_zeroshot_eval",
+      "dataset_id": "tier3_scp2079_braf_crc_targeted_paired",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [],
+      "calibration_ids": [],
+      "test_ids": [
+        "SCP2079_CRC01",
+        "SCP2079_CRC02",
+        "SCP2079_CRC03",
+        "SCP2079_CRC04",
+        "SCP2079_CRC05",
+        "SCP2079_CRC06"
+      ],
+      "zero_shot_only": true,
+      "notes": "Strictly unseen controlled-access dbGaP/SCP2079 10x_5p Day 0 vs Day 15 BRAF-V600E CRC paired biopsies (inferCNV-confirmed malignant epithelial cells only; zero calibration leakage)."
+    },
+    {
+      "split_id": "tier3_gse116237_rambow_melanoma_mrd_zeroshot_eval",
+      "dataset_id": "tier3_gse116237_rambow_melanoma_mrd",
+      "tier": "tier3_clinical_biopsy",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "patient_or_line_id",
+      "train_ids": [],
+      "calibration_ids": [],
+      "test_ids": ["MEL006"],
+      "zero_shot_only": true,
+      "notes": "Strictly unseen Smart-seq2 longitudinal BRAF/MEK minimal residual disease (NCSC/SMC persister) melanoma trajectory (inferCNV-confirmed malignant cells only; zero calibration leakage)."
+    }
+  ]
+}
