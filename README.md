@@ -6,6 +6,7 @@
 
 **PersisterBench** is a leakage-audited, multi-tier single-cell perturbation benchmark testing whether modern virtual-cell foundation models accurately predict **rare ($\le 5\text{--}10\%$) drug-tolerant persister (DTP)** survivor subpopulations, **cross-assay clinical tumor transitions** (`Parse Evercode` $\to$ `10x Genomics` / `Smart-seq2`), and **translational oncology targets** (drug-upregulated cell-surface antigens for sequential ADC/bispecific therapy and ABC-efflux / RTK-bypass escape programs).
 
+- **Full Empirical Write-Up & 3-Family Comparison (with Figures):** [docs/BENCHMARK_REPORT.md](docs/BENCHMARK_REPORT.md)
 - **Benchmark Dataset Card:** [docs/DATASET_CARD.md](docs/DATASET_CARD.md)
 - **Cloud Execution Guide (GCP / Modal / SkyPilot):** [docs/REMOTE_EXECUTION_GUIDE.md](docs/REMOTE_EXECUTION_GUIDE.md)
 - **Technical Specification:** [SPEC.md](SPEC.md)
