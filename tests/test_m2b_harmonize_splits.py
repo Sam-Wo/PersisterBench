@@ -269,7 +269,7 @@ def test_all_four_split_manifests_load_and_cross_reference_datasets_yaml() -> No
 
     assert len(mock_specs) == 1
     assert len(t1_specs) == 6
-    assert len(t2_specs) == 5
+    assert len(t2_specs) == 6
     assert len(t3_specs) == 6
 
     prod_specs = [*t1_specs, *t2_specs, *t3_specs]
@@ -287,7 +287,7 @@ def test_all_four_split_manifests_load_and_cross_reference_datasets_yaml() -> No
         "tier1_gse324655_melanoma_clonmapper_dtp",
         "tier1_gse302284_nsclc_osimertinib_dtp",
         "tier1_gse291678_tnbc_clonmapper_doxorubicin",
-        "tier1_gse299589_melanoma_merlin_dtp",
+        "tier1_gse303284_nsclc_krt17_osimertinib_dtpc",
     ):
         assert t1_by_ds[unseen_t1].leakage_status == "strict_unseen_accession"
         assert t1_by_ds[unseen_t1].zero_shot_only is True
@@ -319,7 +319,7 @@ def test_all_four_split_manifests_load_and_cross_reference_datasets_yaml() -> No
         assert t3_by_ds[cal_t3].leakage_status == "seen_calibration_only"
         assert 3 <= len(t3_by_ds[cal_t3].calibration_ids) <= 5
     for unseen_t3 in (
-        "tier3_gse266919_tnbc_chemo_ici_paired",
+        "tier3_gse307398_crc_paired_clinical_biopsies",
         "tier3_scp2079_braf_crc_targeted_paired",
         "tier3_gse116237_rambow_melanoma_mrd",
     ):
@@ -449,8 +449,8 @@ def test_cloud_ingest_dry_run_and_hygiene_constants(capsys: pytest.CaptureFixtur
     plan = json.loads(captured.out)
     assert plan["timeout_seconds"] == 3600
     assert plan["volume_name"] == "persister-bench-data"
-    assert plan["shard_count"] == 17
-    assert plan["total_split_specs_validated"] == 18  # 1 mock + 6 Tier1 + 5 Tier2 + 6 Tier3
+    assert plan["shard_count"] == 18
+    assert plan["total_split_specs_validated"] == 19  # 1 mock + 6 Tier1 + 6 Tier2 + 6 Tier3
 
     # Invoking without --dry-run locally must refuse synchronous local execution
     with pytest.raises(SystemExit):

@@ -61,6 +61,9 @@ excluded_contaminated_candidates:
   - accession: "GSE193258"
     name: "NSCLC osimertinib DTP vulnerabilities"
     reason: "Bulk RNA-seq (60 samples), not single-cell RNA-seq."
+  - accession: "GSE266919"
+    name: "TNBC paired biopsies immune-sorted GEO deposition"
+    reason: "Public GEO supplementary archive distributes only immune-compartment Seurat RDS files without raw malignant epithelial tumor count matrices."
 
 datasets:
   # ============================================================================
@@ -145,31 +148,31 @@ datasets:
         Post-cutoff 2025 GEO release (GSE291678 scRNA-seq + GSE291679 barcode amplicons); verified
         absent from scBaseCount 2025-02-25 snapshot, CELLxGENE, TISCH2, and perturbation corpora.
 
-  - dataset_id: "tier1_gse299589_melanoma_merlin_dtp"
-    accession: "GSE299589"
+  - dataset_id: "tier1_gse303284_nsclc_krt17_osimertinib_dtpc"
+    accession: "GSE303284"
     secondary_accession: ""
     tier: "tier1_dtp"
-    title: "Clonal dynamics shaped by diverse drug-tolerant persister states in melanoma resistance"
-    reference: "Melanoma static lineage-barcoded DTP states study (2025/2026)"
-    public_release_year: 2025
-    cancer_indication: "BRAF-mutant cutaneous melanoma"
-    model_systems: ["WM989", "SK-MEL-28"]
+    title: "Multi-lineage evolution of drug resistance via KRT17+ aberrant basaloid osimertinib DTPs in EGFR-NSCLC"
+    reference: "EGFR-mutant NSCLC KRT17+ osimertinib DTPC study (2026)"
+    public_release_year: 2026
+    cancer_indication: "EGFR-mutant non-small cell lung cancer (LUAD)"
+    model_systems: ["HCC827", "H1975", "HCC4006"]
     perturbation_type: "small_molecule"
-    perturbations: ["dabrafenib", "trametinib"]
-    timepoints_hours: [0.0, 72.0, 240.0, 336.0]
-    has_expressed_lineage_barcode: true
-    barcode_system: "static_expressed_barcode"
+    perturbations: ["osimertinib"]
+    timepoints_hours: [0.0, 336.0]
+    has_expressed_lineage_barcode: false
+    barcode_system: "multi_line_dtpc_selection"
     assay_chemistry: "10x_3p_v3"
-    estimated_cells: 25000
-    expected_persister_fraction: 0.07
+    estimated_cells: 24000
+    expected_persister_fraction: 0.08
     leakage_status: "strict_unseen_accession"
     model_audit:
       cellgemma_e4b: "unseen"
       arc_state: "unseen"
       tahoe_x1: "unseen"
       rationale: >
-        Post-cutoff 2025/2026 GEO submission absent from scBaseCount 2025-02-25 crawl, CELLxGENE,
-        TISCH2, and all CellGemma/STATE/Tahoe-x1 perturbation sets.
+        Released in October 2026 well after the 2025-02-25 scBaseCount SRA crawl, CZ CELLxGENE
+        freezes, TISCH2, and all CellGemma/STATE/Tahoe-x1 perturbation training corpora.
 
   - dataset_id: "tier1_gse150949_pc9_watermelon_osimertinib"
     accession: "GSE150949"
@@ -345,6 +348,40 @@ datasets:
         from scBaseCount), absent from CZ CELLxGENE and TISCH2, and excluded from CellGemma's 4
         chemical fine-tuning datasets (tahoe, l1000, emeraldbay, sciplex) and Arc STATE training.
 
+  - dataset_id: "tier2_figshare10298696_mixseq_expt10_oncology"
+    accession: "figshare:10.6084/m9.figshare.10298696/expt10"
+    secondary_accession: ""
+    tier: "tier2_tahoe_holdout"
+    title: "MIX-seq Experiment 10 pooled 99-line oncology mechanism holdout panel (8 drug classes)"
+    reference: "McFarland et al., Nature Communications 2020 (Experiment 10)"
+    public_release_year: 2020
+    cancer_indication: "Pan-cancer solid tumor cell village (99 CCLE lines)"
+    model_systems: ["99 pooled solid-tumor CCLE lines"]
+    perturbation_type: "small_molecule"
+    perturbations:
+      - "afatinib"
+      - "AZD5991"
+      - "everolimus"
+      - "gemcitabine"
+      - "JQ1"
+      - "prexasertib"
+      - "taselisib"
+      - "trametinib"
+    timepoints_hours: [24.0]
+    has_expressed_lineage_barcode: false
+    barcode_system: "SNP_demuxlet"
+    assay_chemistry: "10x_3p_v3"
+    estimated_cells: 72000
+    expected_persister_fraction: 0.12
+    leakage_status: "strict_unseen_accession"
+    model_audit:
+      cellgemma_e4b: "unseen"
+      arc_state: "unseen"
+      tahoe_x1: "unseen"
+      rationale: >
+        Figshare-only count matrices without NCBI SRA 10x FASTQ runs (absent from scBaseCount),
+        excluded from CZ CELLxGENE, TISCH2, and all CellGemma/STATE/Tahoe-x1 perturbation splits.
+
   - dataset_id: "tier2_gse223779_alk_luad_organoid_tki"
     accession: "GSE223779"
     secondary_accession: ""
@@ -375,31 +412,31 @@ datasets:
   # ============================================================================
   # TIER 3: Paired Pre- vs. On-Treatment Clinical Biopsies (In Vivo) — 6 Accessions
   # ============================================================================
-  - dataset_id: "tier3_gse266919_tnbc_chemo_ici_paired"
-    accession: "GSE266919"
+  - dataset_id: "tier3_gse307398_crc_paired_clinical_biopsies"
+    accession: "GSE307398"
     secondary_accession: ""
     tier: "tier3_clinical_biopsy"
-    title: "Paired pre- and on-treatment clinical tumor biopsies in advanced TNBC (44 patients)"
-    reference: "Advanced TNBC longitudinal paclitaxel/nab-paclitaxel +/- atezolizumab biopsy study (2025/2026)"
-    public_release_year: 2025
-    cancer_indication: "Advanced triple-negative breast cancer (TNBC)"
-    model_systems: ["44 human patients (78 paired/serial tumor biopsies)"]
+    title: "Phase II paired pre- and post-treatment liver-metastasis biopsies in MSS metastatic CRC (6 patients)"
+    reference: "Phase II pembrolizumab + capecitabine + bevacizumab MSS/pMMR mCRC biopsy study (2026)"
+    public_release_year: 2026
+    cancer_indication: "Microsatellite-stable metastatic colorectal adenocarcinoma"
+    model_systems: ["6 clinical trial patients (12 paired pre- and on/post-treatment tumor biopsies)"]
     perturbation_type: "clinical_regimen"
-    perturbations: ["paclitaxel", "nab-paclitaxel", "paclitaxel+atezolizumab"]
-    timepoints_hours: [0.0, 336.0, 672.0]
-    malignant_isolation_method: "CopyKAT_and_EPCAM_aneuploidy_gate"
-    estimated_malignant_cells: 45000
+    perturbations: ["capecitabine+pembrolizumab+bevacizumab"]
+    timepoints_hours: [0.0, 504.0]
+    malignant_isolation_method: "EPCAM_KRT8_KRT18_KRT19_epithelial_carcinoma_plus_PTPRC_stromal_exclusion_gate"
+    estimated_malignant_cells: 8500
     assay_chemistry: "10x_3p_v3"
-    estimated_cells: 165000
+    estimated_cells: 36638
     leakage_status: "strict_unseen_accession"
     model_audit:
       cellgemma_e4b: "unseen"
       arc_state: "unseen"
       tahoe_x1: "unseen"
       rationale: >
-        Publicly released in 2025/2026 after the 2025-02-25 scBaseCount cutoff and TISCH2/CELLxGENE
-        freezes; unsorted whole-tumor biopsies yield ~45k CopyKAT-confirmed malignant epithelial
-        cells across paired baseline and on-treatment timepoints.
+        Publicly released in August 2026 post-dating the 2025-02-25 scBaseCount SRA freeze,
+        CZ CELLxGENE Discover, TISCH2, and all perturbation training sets; provides paired pre/post
+        human patient biopsies for cross-patient clinical holdout evaluation.
 
   - dataset_id: "tier3_scp2079_braf_crc_targeted_paired"
     accession: "SCP2079"

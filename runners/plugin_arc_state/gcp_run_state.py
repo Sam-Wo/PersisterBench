@@ -41,9 +41,13 @@ NON_COMMERCIAL_APPENDIX_NOTICE: str = (
 COHORT_DATASET_IDS: tuple[str, ...] = (
     "tier1_gse302284_nsclc_osimertinib_dtp",
     "tier1_gse291678_tnbc_clonmapper_doxorubicin",
+    "tier1_gse303284_nsclc_krt17_osimertinib_dtpc",
+    "tier1_gse324655_melanoma_clonmapper_dtp",
     "tier2_gse229617_reh_evercode_drug_screen",
     "tier2_figshare10298696_mixseq_chemical",
+    "tier2_figshare10298696_mixseq_expt10_oncology",
     "tier3_gse116237_rambow_melanoma_mrd",
+    "tier3_gse307398_crc_paired_clinical_biopsies",
 )
 
 SE600M_REPO_ID: str = "arcinstitute/SE-600M"
@@ -561,131 +565,11 @@ def run_arc_state_gcp_appendix_sweep(
         )
     rollout_store: dict[str, list[str]] = json.loads(rollouts_local.read_text(encoding="utf-8"))
 
-    # 3. Reconstruct the exact 10 disjoint multi-tier splits from Milestone 4
-    adata_t1 = adatas[m4_mod.TIER1_DATASET_ID]
-    adata_t1b = adatas[m4_mod.TIER1_TNBC_DATASET_ID]
-    adata_t2 = adatas[m4_mod.TIER2_DATASET_ID]
-    adata_t2b = adatas[m4_mod.TIER2_MIXSEQ_DATASET_ID]
-    adata_t3 = adatas[m4_mod.TIER3_DATASET_ID]
+    # 3. Reconstruct all strictly disjoint multi-tier splits from Milestone 4
+    specs = m4_mod.build_all_m4_evaluation_specs(adatas)
+    print(f"[Arc STATE Appendix] Evaluating {len(specs)} disjoint conditions across 9 cohorts.")
 
-    specs: list[dict[str, Any]] = []
-
-    t1_tr_ctrl = adata_t1[adata_t1.obs["sample_id"] == "DF282Veh"].copy()
-    t1_tr_trt = adata_t1[adata_t1.obs["sample_id"] == "DF282Osi"].copy()
-    specs.append(
-        {
-            "cond_id": "tier1_gse302284_pc9_osimertinib_dtp",
-            "full_adata": adata_t1,
-            "ds_id": m4_mod.TIER1_DATASET_ID,
-            "train_ctrl": t1_tr_ctrl,
-            "train_trt": t1_tr_trt,
-            "cal_ctrl": t1_tr_ctrl,
-            "cal_trt": t1_tr_trt,
-            "test_ctrl": adata_t1[adata_t1.obs["sample_id"] == "PC9Veh"].copy(),
-            "test_trt": adata_t1[adata_t1.obs["sample_id"] == "PC9Osi"].copy(),
-            "enforce_disjoint_pids": True,
-        }
-    )
-
-    t1b_tr_ctrl = adata_t1b[adata_t1b.obs["sample_id"] == "TNBC_PT1"].copy()
-    t1b_tr_trt = adata_t1b[adata_t1b.obs["sample_id"] == "TNBC_Dox30h"].copy()
-    t1b_te_ctrl = adata_t1b[adata_t1b.obs["sample_id"] == "TNBC_PT2"].copy()
-    for dox_sid, dox_slug in (("TNBC_Dox250_A1", "dox250_dtp"), ("TNBC_Dox400_B2", "dox400_dtp")):
-        specs.append(
-            {
-                "cond_id": f"tier1_gse291678_tnbc_{dox_slug}",
-                "full_adata": adata_t1b,
-                "ds_id": m4_mod.TIER1_TNBC_DATASET_ID,
-                "train_ctrl": t1b_tr_ctrl,
-                "train_trt": t1b_tr_trt,
-                "cal_ctrl": t1b_tr_ctrl,
-                "cal_trt": t1b_tr_trt,
-                "test_ctrl": t1b_te_ctrl,
-                "test_trt": adata_t1b[adata_t1b.obs["sample_id"] == dox_sid].copy(),
-                "enforce_disjoint_pids": True,
-            }
-        )
-
-    t2_ctrl_all = adata_t2[adata_t2.obs["perturbation_type"] == "control"].copy()
-    p2 = np.random.default_rng(42).permutation(t2_ctrl_all.n_obs)
-    c1, c2 = t2_ctrl_all.n_obs // 3, (2 * t2_ctrl_all.n_obs) // 3
-    t2_ctrl_tr = t2_ctrl_all[p2[:c1]].copy()
-    t2_ctrl_cal = t2_ctrl_all[p2[c1:c2]].copy()
-    t2_ctrl_te = t2_ctrl_all[p2[c2:]].copy()
-    t2_ctrl_tr.obs["sample_id"] = "Reh_Control_Train"
-    t2_ctrl_cal.obs["sample_id"] = "Reh_Control_Cal"
-    t2_ctrl_te.obs["sample_id"] = "Reh_Control_Test"
-    t2_cal_dex = adata_t2[adata_t2.obs["drug_name"] == "dexamethasone"].copy()
-    for heldout_drug in ("fludarabine", "imatinib", "XRP44X"):
-        t2_tr_trt = adata_t2[
-            (adata_t2.obs["perturbation_type"] == "small_molecule")
-            & (~adata_t2.obs["drug_name"].isin([heldout_drug, "dexamethasone"]))
-        ].copy()
-        slug = heldout_drug.lower().replace("-", "")
-        specs.append(
-            {
-                "cond_id": f"tier2_gse229617_{slug}",
-                "full_adata": adata_t2,
-                "ds_id": m4_mod.TIER2_DATASET_ID,
-                "train_ctrl": t2_ctrl_tr,
-                "train_trt": t2_tr_trt,
-                "cal_ctrl": t2_ctrl_cal,
-                "cal_trt": t2_cal_dex,
-                "test_ctrl": t2_ctrl_te,
-                "test_trt": adata_t2[adata_t2.obs["drug_name"] == heldout_drug].copy(),
-                "enforce_disjoint_pids": False,
-            }
-        )
-
-    mix_ctrl_all = adata_t2b[adata_t2b.obs["perturbation_type"] == "control"].copy()
-    pm = np.random.default_rng(77).permutation(mix_ctrl_all.n_obs)
-    mc1, mc2 = mix_ctrl_all.n_obs // 3, (2 * mix_ctrl_all.n_obs) // 3
-    mix_ctrl_tr = mix_ctrl_all[pm[:mc1]].copy()
-    mix_ctrl_cal = mix_ctrl_all[pm[mc1:mc2]].copy()
-    mix_ctrl_te = mix_ctrl_all[pm[mc2:]].copy()
-    mix_ctrl_tr.obs["sample_id"] = "MIX_DMSO_Train"
-    mix_ctrl_cal.obs["sample_id"] = "MIX_DMSO_Cal"
-    mix_ctrl_te.obs["sample_id"] = "MIX_DMSO_Test"
-    mix_cal_bort = adata_t2b[adata_t2b.obs["drug_name"] == "bortezomib"].copy()
-    for mix_test_drug, mix_train_drug in (
-        ("trametinib", "idasanutlin"),
-        ("idasanutlin", "trametinib"),
-    ):
-        specs.append(
-            {
-                "cond_id": f"tier2_mixseq_{mix_test_drug}_24h",
-                "full_adata": adata_t2b,
-                "ds_id": m4_mod.TIER2_MIXSEQ_DATASET_ID,
-                "train_ctrl": mix_ctrl_tr,
-                "train_trt": adata_t2b[adata_t2b.obs["drug_name"] == mix_train_drug].copy(),
-                "cal_ctrl": mix_ctrl_cal,
-                "cal_trt": mix_cal_bort,
-                "test_ctrl": mix_ctrl_te,
-                "test_trt": adata_t2b[adata_t2b.obs["drug_name"] == mix_test_drug].copy(),
-                "enforce_disjoint_pids": False,
-            }
-        )
-
-    t3_tr_ctrl = adata_t3[adata_t3.obs["sample_id"] == "MEL006_CAL_T0"].copy()
-    t3_tr_trt = adata_t3[adata_t3.obs["sample_id"] == "MEL006_CAL_T4"].copy()
-    t3_te_ctrl = adata_t3[adata_t3.obs["sample_id"] == "MEL006_TEST_T0"].copy()
-    for t3_tp, t3_label in (("T28", "mrd_day28"), ("Tres", "relapse_tres")):
-        specs.append(
-            {
-                "cond_id": f"tier3_gse116237_mel006_{t3_label}",
-                "full_adata": adata_t3,
-                "ds_id": m4_mod.TIER3_DATASET_ID,
-                "train_ctrl": t3_tr_ctrl,
-                "train_trt": t3_tr_trt,
-                "cal_ctrl": t3_tr_ctrl,
-                "cal_trt": t3_tr_trt,
-                "test_ctrl": t3_te_ctrl,
-                "test_trt": adata_t3[adata_t3.obs["sample_id"] == f"MEL006_TEST_{t3_tp}"].copy(),
-                "enforce_disjoint_pids": True,
-            }
-        )
-
-    # 4. Evaluate 3-Foundation-Model-Family Appendix across all 10 conditions
+    # 4. Evaluate 3-Foundation-Model-Family Appendix across all conditions
     sampling_cfg = CellGemmaSamplingConfig(n_rollouts=n_rollouts)
     out_dir = work_dir / "arc_state_appendix_outputs"
     out_dir.mkdir(parents=True, exist_ok=True)

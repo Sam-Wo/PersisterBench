@@ -92,6 +92,25 @@
       "notes": "Figshare MIX-seq pan-cancer chemical perturbation split (absent from SRA scBaseCount, CELLxGENE, TISCH2, CellGemma 4 chemical decoders, and STATE)."
     },
     {
+      "split_id": "tier2_figshare10298696_mixseq_expt10_oncology_holdout",
+      "dataset_id": "tier2_figshare10298696_mixseq_expt10_oncology",
+      "tier": "tier2_tahoe_holdout",
+      "leakage_status": "strict_unseen_accession",
+      "split_axis": "drug_name",
+      "train_ids": ["DMSO"],
+      "calibration_ids": ["prexasertib"],
+      "test_ids": [
+        "afatinib",
+        "AZD5991",
+        "everolimus",
+        "gemcitabine",
+        "JQ1",
+        "taselisib"
+      ],
+      "zero_shot_only": false,
+      "notes": "Figshare MIX-seq Experiment 10 99-line pan-cancer 24h oncology chemical holdouts across 6 diverse mechanisms (EGFR/HER2, MCL1, mTOR, nucleoside analog, BET bromodomain, PI3K) with prexasertib calibration."
+    },
+    {
       "split_id": "tier2_gse223779_alk_organoid_10x_calibration",
       "dataset_id": "tier2_gse223779_alk_luad_organoid_tki",
       "tier": "tier2_tahoe_holdout",

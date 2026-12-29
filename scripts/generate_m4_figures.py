@@ -43,9 +43,9 @@ MODEL_PALETTE: dict[str, str] = {
 }
 
 TIER_LABELS: dict[str, str] = {
-    "tier1_dtp": "Tier 1: Clonal DTP\n(10x 3' v3, n=3)",
-    "tier2_tahoe_holdout": "Tier 2: Chemical Holdout\n(Evercode + 10x, n=5)",
-    "tier3_clinical_biopsy": "Tier 3: Clinical MRD\n(Smart-seq2, n=2)",
+    "tier1_dtp": "Tier 1: Clonal DTP\n(10x 3' v3, n=6)",
+    "tier2_tahoe_holdout": "Tier 2: Chemical Holdout\n(Evercode/10x, n=11)",
+    "tier3_clinical_biopsy": "Tier 3: Clinical Biopsies\n(Smart-seq2/10x, n=4)",
 }
 
 
@@ -169,7 +169,7 @@ def render_m4_paper_figures(
     if not present_tiers:
         present_tiers = sorted(set(by_tier["tier"].to_list()))
 
-    fig2, (ax2a, ax2b) = plt.subplots(1, 2, figsize=(13.0, 5.0))
+    fig2, (ax2a, ax2b) = plt.subplots(1, 2, figsize=(13.8, 5.0))
     x_base = np.arange(len(present_tiers))
     width = max(0.08, min(0.16, 0.78 / max(1, len(models))))
 
@@ -209,13 +209,13 @@ def render_m4_paper_figures(
 
     tier_tick_labels = [TIER_LABELS.get(t, t) for t in present_tiers]
     ax2a.set_xticks(x_base)
-    ax2a.set_xticklabels(tier_tick_labels, fontsize=8.8)
+    ax2a.set_xticklabels(tier_tick_labels, fontsize=8.4)
     ax2a.set_ylabel("Directional DEG Recall $\\uparrow$")
     ax2a.set_title("A. Cross-Tier & Cross-Assay Directional DEG Recall")
     ax2a.grid(True, axis="y", linestyle="--", alpha=0.35)
 
     ax2b.set_xticks(x_base)
-    ax2b.set_xticklabels(tier_tick_labels, fontsize=8.8)
+    ax2b.set_xticklabels(tier_tick_labels, fontsize=8.4)
     ax2b.set_yscale("log")
     ax2b.set_ylabel("Log1p Expression MSE (log scale) $\\downarrow$")
     ax2b.set_title("B. Cross-Assay Reconstruction Error (MSE)")

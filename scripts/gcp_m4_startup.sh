@@ -55,11 +55,14 @@ tar -xzf /tmp/persister_bench_src.tar.gz -C /opt/persister_bench
 cd /opt/persister_bench
 
 echo "=== Syncing isolated root uv environment ==="
-uv sync --no-dev
+uv sync --python 3.11 --no-dev
+
+echo "=== Syncing isolated CellGemma runner uv environment (Python 3.11) ==="
+uv sync --python 3.11 --project runners/cellgemma --no-dev
 
 echo "=== Running Milestone 4 Multi-Tier Sweep & Methods Ablations on NVIDIA L4 ==="
 gcloud storage cp "$LOG_FILE" "${GCS_BUCKET}/logs/${VM_NAME}_progress.log" --quiet || true
-uv run --no-dev python -u scripts/gcp_m4_multitier_sweep.py \
+uv run --python 3.11 --no-dev python -u scripts/gcp_m4_multitier_sweep.py \
   --gcs-bucket "${GCS_BUCKET}" \
   --work-dir /tmp/persister_m4 \
   --n-rollouts 8 \

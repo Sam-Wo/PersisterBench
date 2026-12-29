@@ -56,12 +56,12 @@ tar -xzf /tmp/persister_bench_src.tar.gz -C /opt/persister_bench
 cd /opt/persister_bench
 
 echo "=== Syncing isolated Apache-2.0 root uv environment ==="
-uv sync --no-dev
+uv sync --python 3.11 --no-dev
 
 gcloud storage cp "$LOG_FILE" "${GCS_BUCKET}/logs/${VM_NAME}_progress.log" --quiet || true
 
-echo "=== Running isolated Arc STATE 5-cohort / 10-condition evaluation ==="
-uv run --no-dev python -u runners/plugin_arc_state/gcp_run_state.py \
+echo "=== Running isolated Arc STATE 9-cohort multi-tier evaluation ==="
+uv run --python 3.11 --no-dev python -u runners/plugin_arc_state/gcp_run_state.py \
   --gcs-bucket "${GCS_BUCKET}" \
   --work-dir /tmp/persister_arc_state \
   --state-bin "${STATE_BIN}" \

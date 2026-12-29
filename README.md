@@ -14,14 +14,14 @@
 
 ---
 
-## Core Scientific Takeaways (5 Strictly Unseen Cohorts, 10 Perturbation Conditions)
+## Core Scientific Takeaways (9 Strictly Unseen Cohorts, `22,096` Cells, 21 Perturbation Conditions)
 
-1. **Spherical Tangent Flow Matching Fixes Hyperspherical Drift (`Tahoe-x1-3B-Spherical-OT-CFM`):**
-   `tahoebio/Tahoe-x1` L2-normalizes cell embeddings onto $\mathbb{S}^{2559}$ ($\|\mathbf{z}\|_2 = 1$). Projecting RK2 Optimal Transport flow-matching velocities onto the local tangent space ($\mathbf{v}_{\perp} = \mathbf{v} - (\mathbf{v}^\top \hat{\mathbf{u}})\hat{\mathbf{u}}$) with geodesic retraction flips Tier-2 `Pearson` $\Delta$ from `-0.476` to **`+0.570`**, cuts Tier-2 `MSE` **133$\times$** (`0.7985` $\to$ **`0.00598`**, #1 lowest across all models and baselines), and achieves **`0.506` overall macro `Pearson` $\Delta$** (`0.530` noise-corrected) and **`0.9865` clinical `Resistance Escape AUROC`**.
+1. **Spherical Tangent Flow Matching Wins Single-Cell & Clinical Biopsy Transfer (`Tahoe-x1-3B-Spherical-OT-CFM`):**
+   `tahoebio/Tahoe-x1` L2-normalizes cell embeddings onto $\mathbb{S}^{2559}$ ($\|\mathbf{z}\|_2 = 1$). Projecting RK2 Optimal Transport flow-matching velocities onto the local tangent space ($\mathbf{v}_{\perp} = \mathbf{v} - (\mathbf{v}^\top \hat{\mathbf{u}})\hat{\mathbf{u}}$) with geodesic retraction flips Tier-2 (`n = 11` compounds) `Pearson` $\Delta$ from `-0.371` to **`+0.527`**, slashes Tier-2 `MSE` **49$\times$** (`0.3783` $\to$ **`0.00771`**), boosts Tier-2 `Persister Recall@5%` **17.3$\times$** over `Ridge` (`0.024` $\to$ **`0.421`**), leads overall `Directional DEG Recall` (**`0.262`**), and sweeps **#1 on Tier-3 paired human clinical biopsies (`n = 4` across `Smart-seq2` melanoma MRD & `10x 3' v3` paired human CRC patients)** with **`0.588` `Pearson` $\Delta$** (**`0.703` noise-corrected**, 2$\times$ `Global Mean-Shift`), **`0.00582` `MSE`**, and **`0.891` `Resistance Escape AUROC`**.
 2. **Subcluster-Conditioned Prompting + Few-Shot Decoder Alignment (`google/cellgemma-e4b`):**
-   Standard pseudobulk prompting (`CellGemma-Pseudobulk-ZeroShot`) collapses single-cell variance onto centroid point masses (`Persister Recall@5% = 0.000` on `GSE302284` EGFR-NSCLC osimertinib DTPs). Conditioning prompts on zero-leakage control subclusters plus disjoint cross-assay ridge calibration (`CellGemma-Subcluster-FewShot`) restores `Persister Recall@5%` to **`0.500`**, lifts `Surfaceome P@10` by `+50%` relative (`0.20` $\to$ **`0.30`**), and leads overall `Directional DEG Recall` (**`0.260`**).
-3. **Breaking the `Global Mean-Shift` Shortcut (`MIX-seq` Pan-Cancer Cell Village):**
-   On single-lineage lymphoid screens (`GSE229617`), shared apoptotic stress allows a non-chemical `Global Mean-Shift` baseline to score high `Pearson` $\Delta$. On `MIX-seq` (`figshare:10298696`), where held-out test mechanisms (`trametinib` MEK, `idasanutlin` MDM2) are orthogonal to calibration drugs (`bortezomib`, `navitoclax`), `Global Mean-Shift` collapses to `~0.00` while `Tahoe-x1-3B-Spherical-OT-CFM` (`0.329` / `0.292`) and `CellGemma-Subcluster-FewShot` (`0.322` / `0.250`) recover genuine pathway signal.
+   Standard pseudobulk prompting (`CellGemma-Pseudobulk-ZeroShot`) collapses single-cell variance onto centroid point masses (`Persister Recall@5% = 0.071`). Conditioning prompts on zero-leakage control subclusters plus disjoint cross-assay ridge calibration (`CellGemma-Subcluster-FewShot`) achieves the **#1 lowest `MSE` (`0.00643`) among all 11 foundation-model variants** and **#1 `Surfaceome Precision@10` (`0.171`) across all models and baselines**, while `Mode B` (`Subcluster-Mixture`) lifts rare persister recovery **3.1$\times$** (`0.071` $\to$ **`0.223`**; `0.500` on `GSE302284` EGFR-NSCLC osimertinib DTPs).
+3. **3-Family Foundation Comparison (`CellGemma-E4B`, `Tahoe-x1-3B`, `ArcInstitute/state` `SE-600M` & `ST-SE-Tahoe`):**
+   Under linear `Ridge` heads, `Tahoe-x1-3B-Ridge` (`0.5152`) and `Arc-SE-600M-Ridge` (`0.5148`) tie to three decimal places across 21 conditions. Under single-cell Spherical Tangent OT-CFM, `Tahoe-x1-3B`'s exact unit sphere ($\mathbb{S}^{2559}$) outperforms `SE-600M`'s product manifold ($\mathbb{S}^{2047} \times \mathbb{R}^{10}$) on both overall (`0.508` vs. `0.475`) and clinical Tier-3 (`0.588` vs. `0.559`) accuracy under a permissive **Apache-2.0** license, while `ST-SE-Tahoe`'s fixed `1,138`-entry categorical vocabulary is Out-of-Vocabulary on **17 of 21 (`81%`)** oncology conditions (`0.299` zero-shot `Pearson` $\Delta$ on the 3 in-vocab `MIX-seq` compounds).
 
 ---
 
@@ -30,30 +30,31 @@
 ```text
 persister_bench/
 ├── configs/
-│   ├── datasets.yaml               # 17 leakage-audited GEO/SRA/Figshare accessions (Tiers 1–3)
+│   ├── datasets.yaml               # 18 leakage-audited GEO/SRA/Figshare accessions (Tiers 1–3)
 │   ├── gene_panels.yaml            # SURFY/HPA surfaceome, DTP markers, efflux/RTK escape panels
-│   └── splits/                     # Deterministic donor-, chemical-, and patient-holdout splits
+│   └── splits/                     # Deterministic donor-, clonal-, chemical-, and patient-holdout splits
 ├── docs/
+│   ├── BENCHMARK_REPORT.md         # Full 9-cohort / 21-condition write-up, tables & 3-family audit
 │   ├── DATASET_CARD.md             # Hugging Face benchmark dataset card & multi-tier tables
 │   └── REMOTE_EXECUTION_GUIDE.md   # Ephemeral GCP L4, Modal, and SkyPilot cloud runbooks
 ├── fixtures/
 │   └── mock_50cells_200genes.h5ad  # Deterministic 50x200 synthetic fixture for fast local CI
 ├── reports/
 │   ├── figures/                    # 300-DPI PNG + vector SVG publication Figures 1–3
-│   └── leaderboards/               # Schema-validated Apache-2.0 .parquet & .json leaderboards
+│   └── leaderboards/               # 21 schema-validated Apache-2.0 .parquet & .json leaderboards
 ├── runners/
 │   ├── cellgemma/                  # Isolated Apache-2.0 runner for google/cellgemma-e4b
 │   ├── tahoex1/                    # Isolated Apache-2.0 runner for tahoebio/Tahoe-x1-3B
 │   └── plugin_arc_state/           # STRICTLY ISOLATED Non-Commercial plugin (ArcInstitute/state)
 ├── scripts/
-│   ├── gcp_m4_multitier_sweep.py   # End-to-end 5-cohort / 10-condition cloud sweep worker
+│   ├── gcp_m4_multitier_sweep.py   # End-to-end 9-cohort / 21-condition cloud sweep worker
 │   ├── generate_m4_figures.py      # Publication figure renderer (reads summary Parquets only)
 │   └── publish_huggingface_dataset.py # Apache-2.0 Hugging Face Hub bundler & uploader
 ├── src/persister_bench/            # Core Apache-2.0 schema, baselines, adapters, metrics, ablations
-└── tests/                          # 74+ local unit & AST firewall tests (<10s, zero real .h5ad RAM)
+└── tests/                          # 77 local unit & AST firewall tests (<10s, zero real .h5ad RAM)
 ```
 
-> **Apache-2.0 vs. Non-Commercial Firewall:** `src/persister_bench/`, `runners/cellgemma/`, `runners/tahoex1/`, and all primary artifacts under `reports/leaderboards/` are licensed under **Apache-2.0**. `ArcInstitute/state` weights and outputs carry a non-commercial academic license, live exclusively inside `runners/plugin_arc_state/` (with supplemental outputs under `reports/academic_appendix_arc_state/`), and are automatically blocked by `scripts/publish_huggingface_dataset.py` from entering Apache-2.0 Hugging Face bundles.
+> **Apache-2.0 vs. Non-Commercial Firewall:** `src/persister_bench/`, `runners/cellgemma/`, `runners/tahoex1/`, and all primary artifacts under `reports/leaderboards/` are licensed under **Apache-2.0**. `ArcInstitute/state` weights and outputs carry a non-commercial academic license, live exclusively inside `runners/plugin_arc_state/` (with supplemental gitignored outputs under `reports/academic_appendix_arc_state/`), and are automatically blocked by `scripts/publish_huggingface_dataset.py` from entering Apache-2.0 Hugging Face bundles.
 
 ---
 
@@ -70,27 +71,8 @@ uv run pytest tests/ -q -W error
 uv run ruff check .
 uv run ruff format --check .
 
-# Re-render Figures 1–3 from the 10 standardized .parquet leaderboards
+# Re-render Figures 1–3 from the 21 standardized .parquet leaderboards
 uv run python scripts/generate_m4_figures.py `
   --parquet (Get-ChildItem reports/leaderboards/tier*.parquet).FullName `
   --out-dir reports/figures
 ```
-
----
-
-## Publishing to Hugging Face Hub (Private-First)
-
-1. Create a free Hugging Face account and generate a **Write** token (`hf_...`) at `https://huggingface.co/settings/tokens`.
-2. **Dry-run local bundle validation** (verifies YAML frontmatter, Parquet schemas, SHA-256 manifest, and Apache-2.0 firewall without network access):
-   ```powershell
-   uv run python scripts/publish_huggingface_dataset.py --dry-run
-   ```
-3. **Lightweight upload (~10s locally, <2 MB — dataset card, 11 `.parquet` leaderboards, figures, and split configs):**
-   ```powershell
-   uv pip install "huggingface_hub>=0.27.0"
-   $env:HF_TOKEN = "hf_your_write_token_here"
-   uv run python scripts/publish_huggingface_dataset.py `
-     --repo-id "<your-hf-username>/PersisterBench" `
-     --mode lightweight
-   ```
-   *(Creates the dataset with `private=True` by default; pass `--public` only when ready to publish publicly. To stream all 5 harmonized `.h5ad` cohorts directly from GCS without downloading to local RAM, launch an ephemeral GCP CPU worker with `scripts/gcp_hf_upload_startup.sh`.)*

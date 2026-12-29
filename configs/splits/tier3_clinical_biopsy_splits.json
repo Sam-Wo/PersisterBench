@@ -79,25 +79,21 @@
       "notes": "Quarantined seen_calibration_only (CELLxGENE lung atlas overlap): provides 4 paired TN/RD NSCLC patients for Smart-seq2 CellGemma-FewShot-Aligned ExpressionDecoder alignment prior to evaluating unseen GSE116237."
     },
     {
-      "split_id": "tier3_gse266919_tnbc_paired_biopsy_zeroshot_eval",
-      "dataset_id": "tier3_gse266919_tnbc_chemo_ici_paired",
+      "split_id": "tier3_gse307398_crc_paired_biopsy_zeroshot_eval",
+      "dataset_id": "tier3_gse307398_crc_paired_clinical_biopsies",
       "tier": "tier3_clinical_biopsy",
       "leakage_status": "strict_unseen_accession",
       "split_axis": "patient_or_line_id",
       "train_ids": [],
       "calibration_ids": [],
       "test_ids": [
-        "GSE266919_PT01",
-        "GSE266919_PT02",
-        "GSE266919_PT03",
-        "GSE266919_PT04",
-        "GSE266919_PT05",
-        "GSE266919_PT06",
-        "GSE266919_PT07",
-        "GSE266919_PT08"
+        "CRC_PT03",
+        "CRC_PT04",
+        "CRC_PT05",
+        "CRC_PT06"
       ],
       "zero_shot_only": true,
-      "notes": "Strictly unseen post-2025 10x_3p_v3 paired TNBC clinical biopsy test cohort (CopyKAT-confirmed malignant epithelial cells only; zero calibration leakage)."
+      "notes": "Strictly unseen post-2025 10x_3p_v3 paired human CRC clinical biopsy cohort (confirmed malignant EPCAM+/KRT8+/KRT18+/KRT19+/CEACAM5+ and PTPRC-/COL1A1-/PECAM1- carcinoma cells only; zero calibration leakage)."
     },
     {
       "split_id": "tier3_scp2079_braf_crc_paired_biopsy_zeroshot_eval",

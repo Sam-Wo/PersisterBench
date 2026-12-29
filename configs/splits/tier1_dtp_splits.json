@@ -38,16 +38,16 @@
       "notes": "Strict zero-shot evaluation on post-cutoff 2025 ClonMapper-traced TNBC doxorubicin persister clones."
     },
     {
-      "split_id": "tier1_gse299589_melanoma_merlin_zeroshot",
-      "dataset_id": "tier1_gse299589_melanoma_merlin_dtp",
+      "split_id": "tier1_gse303284_nsclc_krt17_osimertinib_zeroshot",
+      "dataset_id": "tier1_gse303284_nsclc_krt17_osimertinib_dtpc",
       "tier": "tier1_dtp",
       "leakage_status": "strict_unseen_accession",
       "split_axis": "patient_or_line_id",
       "train_ids": [],
       "calibration_ids": [],
-      "test_ids": ["WM989", "SK-MEL-28"],
+      "test_ids": ["H1975", "HCC4006"],
       "zero_shot_only": true,
-      "notes": "Strict zero-shot evaluation on post-cutoff static lineage-barcoded melanoma dabrafenib/trametinib DTP states."
+      "notes": "Strict zero-shot evaluation on post-cutoff 2026 3-line EGFR-mutant NSCLC osimertinib KRT17+ DTPCs (HCC827 -> H1975 & HCC4006)."
     },
     {
       "split_id": "tier1_gse150949_pc9_watermelon_calibration_quarantine",

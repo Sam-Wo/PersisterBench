@@ -146,3 +146,78 @@ def test_arc_state_gcp_cli_builders_and_tahoe_vocab_matcher() -> None:
         arc_gcp_mod.match_drug_to_tahoe_pert_vocab("dabrafenib+trametinib", 1.0, sample_vocab)
         is None
     )
+
+
+def test_cohort_extension_parsers_malignant_gate_and_9_shard_registry(tmp_path: Path) -> None:
+    import gzip
+
+    import scipy.sparse as sp
+
+    m4_mod = _load_module(
+        "_test_m4_ext",
+        REPO_ROOT / "scripts" / "gcp_m4_multitier_sweep.py",
+    )
+    pub_mod = _load_module(
+        "_test_pub_ext",
+        REPO_ROOT / "scripts" / "publish_huggingface_dataset.py",
+    )
+    arc_gcp_mod = _load_module(
+        "_test_arc_ext",
+        REPO_ROOT / "runners" / "plugin_arc_state" / "gcp_run_state.py",
+    )
+
+    # 1. Verify all 9 cohort dataset IDs match across M4 sweep, Arc runner, and HF publisher
+    assert len(m4_mod.ALL_9_COHORT_DATASET_IDS) == 9
+    assert arc_gcp_mod.COHORT_DATASET_IDS == m4_mod.ALL_9_COHORT_DATASET_IDS
+    expected_shards = tuple(f"{ds}.h5ad" for ds in m4_mod.ALL_9_COHORT_DATASET_IDS)
+    assert tuple(pub_mod.GCS_HARMONIZED_SHARDS) == expected_shards
+
+    # 2. Verify all new RDKit SMILES strings parse and canonicalize cleanly
+    for raw_smi in (
+        m4_mod.PLX4720_RAW_SMILES,
+        m4_mod.PREXASERTIB_RAW_SMILES,
+        m4_mod.AFATINIB_RAW_SMILES,
+        m4_mod.AZD5991_RAW_SMILES,
+        m4_mod.EVEROLIMUS_RAW_SMILES,
+        m4_mod.GEMCITABINE_RAW_SMILES,
+        m4_mod.JQ1_RAW_SMILES,
+        m4_mod.TASELISIB_RAW_SMILES,
+        m4_mod.CAPECITABINE_RAW_SMILES,
+    ):
+        canon = m4_mod.canonicalize_smiles(raw_smi)
+        assert len(canon) > 10
+
+    # 3. Verify 3-row transposed GSE324655 ClonMapper barcode CSV parser & zero clonal leakage
+    transposed_csv = tmp_path / "sample_LineageBC_cellBC.csv.gz"
+    with gzip.open(transposed_csv, "wt", encoding="utf-8") as fh:
+        fh.write(",0,1,2\n")
+        fh.write("Barcode,ACGTACGTACGTACGTACGT,TGCATGCATGCATGCATGCA,ACGTACGTACGTACGTACGT\n")
+        fh.write("Cell Barcode,AAACCTGAGCTGAAAT,AAACCTGAGCTGAAAU,AAACGGGAGCTGAAAT\n")
+
+    bc_map = m4_mod.parse_transposed_clonmapper_barcode_csv(transposed_csv)
+    assert bc_map["AAACCTGAGCTGAAAT"] == "ACGTACGTACGTACGTACGT"
+    assert bc_map["AAACGGGAGCTGAAAT"] == "ACGTACGTACGTACGTACGT"
+
+    # Two distinct cells sharing the same 20-bp LineageBC MUST map to the exact same partition
+    c_a, lin_a = m4_mod.assign_clonmapper_clonal_partition("AAACCTGAGCTGAAAT-1", bc_map)
+    c_b, lin_b = m4_mod.assign_clonmapper_clonal_partition("AAACGGGAGCTGAAAT-1", bc_map)
+    assert lin_a == lin_b == "ACGTACGTACGTACGTACGT"
+    assert c_a == c_b
+
+    # 4. Verify GSE307398 clinical CRC malignant epithelial carcinoma gate
+    syms = ["EPCAM", "KRT19", "PTPRC", "COL1A1", "GAPDH"]
+    # Cell 0: Pure malignant CRC epithelial (250 UMIs, EPCAM+KRT19=15, PTPRC=0, COL1A1=0) -> KEEP
+    # Cell 1: T-cell / immune infiltrate (300 UMIs, PTPRC=8) -> REJECT
+    # Cell 2: Cancer-associated fibroblast (260 UMIs, COL1A1=12) -> REJECT
+    # Cell 3: Low-UMI debris (<200 UMIs) -> REJECT
+    mat = sp.csr_matrix(
+        [
+            [10, 5, 0, 0, 235],
+            [2, 1, 8, 0, 289],
+            [0, 2, 0, 12, 246],
+            [5, 5, 0, 0, 50],
+        ],
+        dtype="int32",
+    )
+    mask = m4_mod.filter_crc_malignant_epithelial_mask(mat, syms)
+    assert mask.tolist() == [True, False, False, False]

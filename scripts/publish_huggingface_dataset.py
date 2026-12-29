@@ -42,9 +42,13 @@ FORBIDDEN_NONCOMMERCIAL_TOKENS: tuple[str, ...] = (
 GCS_HARMONIZED_SHARDS: tuple[str, ...] = (
     "tier1_gse302284_nsclc_osimertinib_dtp.h5ad",
     "tier1_gse291678_tnbc_clonmapper_doxorubicin.h5ad",
+    "tier1_gse303284_nsclc_krt17_osimertinib_dtpc.h5ad",
+    "tier1_gse324655_melanoma_clonmapper_dtp.h5ad",
     "tier2_gse229617_reh_evercode_drug_screen.h5ad",
     "tier2_figshare10298696_mixseq_chemical.h5ad",
+    "tier2_figshare10298696_mixseq_expt10_oncology.h5ad",
     "tier3_gse116237_rambow_melanoma_mrd.h5ad",
+    "tier3_gse307398_crc_paired_clinical_biopsies.h5ad",
 )
 
 
