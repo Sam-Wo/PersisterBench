@@ -42,6 +42,9 @@ class DistributionalMetrics:
     persister_recall_at_5pct: float
     n_pcs_used: int
     n_dtp_genes_used: int
+    excess_persister_recall_at_5pct: float = float("nan")
+    control_tail_persister_recall_at_5pct: float = float("nan")
+    dtp_variance_retention_ratio: float = float("nan")
 
 
 def _to_dense_2d(matrix: np.ndarray | sp.spmatrix, *, name: str) -> np.ndarray:
@@ -330,6 +333,141 @@ def compute_persister_recall_at_5pct(
     return float(np.mean(recovered))
 
 
+def compute_excess_persister_recall_at_5pct(
+    y_pred: np.ndarray | sp.spmatrix,
+    y_true: np.ndarray | sp.spmatrix,
+    y_control: np.ndarray | sp.spmatrix,
+    dtp_gene_mask: np.ndarray | Sequence[int] | Sequence[bool],
+    *,
+    tail_quantile: float = 0.95,
+    min_true_delta: float = 0.25,
+    min_recovery_ratio: float = 0.5,
+) -> float:
+    """Compute Identity-subtracted null-calibrated Persister Recall@5%.
+
+    Returns ``Recall@5%(y_pred) - Recall@5%(y_control)`` so the no-change
+    ``Identity`` baseline scores ``0.0`` by construction. Negative values indicate
+    single-cell tail variance collapse below untreated control dispersion.
+    """
+    model_rec = compute_persister_recall_at_5pct(
+        y_pred,
+        y_true,
+        y_control,
+        dtp_gene_mask,
+        tail_quantile=tail_quantile,
+        min_true_delta=min_true_delta,
+        min_recovery_ratio=min_recovery_ratio,
+    )
+    identity_rec = compute_persister_recall_at_5pct(
+        y_control,
+        y_true,
+        y_control,
+        dtp_gene_mask,
+        tail_quantile=tail_quantile,
+        min_true_delta=min_true_delta,
+        min_recovery_ratio=min_recovery_ratio,
+    )
+    if np.isnan(model_rec) or np.isnan(identity_rec):
+        return float("nan")
+    return float(model_rec - identity_rec)
+
+
+def compute_control_tail_persister_recall_at_5pct(
+    y_pred: np.ndarray | sp.spmatrix,
+    y_true: np.ndarray | sp.spmatrix,
+    y_control: np.ndarray | sp.spmatrix,
+    dtp_gene_mask: np.ndarray | Sequence[int] | Sequence[bool],
+    *,
+    tail_quantile: float = 0.95,
+    min_true_delta: float = 0.25,
+    min_recovery_ratio: float = 0.5,
+) -> float:
+    """Compute tail-over-tail Persister Recall@5% referenced to the control upper tail.
+
+    Instead of comparing the predicted upper tail against the control *mean* (which
+    rewards raw baseline noise in ``Identity``), compares both ``y_true`` and ``y_pred``
+    upper ``(1 - tail_quantile)`` tails against the untreated control's own upper
+    ``(1 - tail_quantile)`` tail. For ``y_pred == y_control`` (``Identity``),
+    ``delta_pred_tail == 0.0`` identically, yielding ``0.0`` recall by construction.
+    """
+    pred = _to_dense_2d(y_pred, name="y_pred")
+    true = _to_dense_2d(y_true, name="y_true")
+    ctrl = _to_dense_2d(y_control, name="y_control")
+
+    n_genes = true.shape[1]
+    if pred.shape[1] != n_genes or ctrl.shape[1] != n_genes:
+        raise ValueError(
+            f"All inputs must share gene dimension {n_genes}; "
+            f"got y_pred={pred.shape[1]}, y_control={ctrl.shape[1]}."
+        )
+    if not (0.0 < tail_quantile < 1.0):
+        raise ValueError(f"tail_quantile must be strictly in (0, 1), got {tail_quantile}.")
+    if min_true_delta <= 0.0:
+        raise ValueError(f"min_true_delta must be > 0, got {min_true_delta}.")
+    if not (0.0 <= min_recovery_ratio <= 1.0):
+        raise ValueError(f"min_recovery_ratio must be in [0, 1], got {min_recovery_ratio}.")
+
+    dtp_idx = _resolve_gene_indices(dtp_gene_mask, n_genes, allow_empty=False)
+    ctrl_dtp = ctrl[:, dtp_idx]
+    true_dtp = true[:, dtp_idx]
+    pred_dtp = pred[:, dtp_idx]
+    ctrl_dtp_mean = ctrl_dtp.mean(axis=0)
+
+    k_ctrl = max(1, int(np.ceil((1.0 - tail_quantile) * ctrl.shape[0])))
+    k_true = max(1, int(np.ceil((1.0 - tail_quantile) * true.shape[0])))
+    k_pred = max(1, int(np.ceil((1.0 - tail_quantile) * pred.shape[0])))
+
+    ctrl_scores = (ctrl_dtp - ctrl_dtp_mean).mean(axis=1)
+    true_scores = (true_dtp - ctrl_dtp_mean).mean(axis=1)
+    pred_scores = (pred_dtp - ctrl_dtp_mean).mean(axis=1)
+
+    ctrl_tail_mean = ctrl_dtp[np.argsort(ctrl_scores, kind="mergesort")[-k_ctrl:]].mean(axis=0)
+    true_tail_mean = true_dtp[np.argsort(true_scores, kind="mergesort")[-k_true:]].mean(axis=0)
+    pred_tail_mean = pred_dtp[np.argsort(pred_scores, kind="mergesort")[-k_pred:]].mean(axis=0)
+
+    delta_true_vs_ctrl_tail = true_tail_mean - ctrl_tail_mean
+    delta_pred_vs_ctrl_tail = pred_tail_mean - ctrl_tail_mean
+
+    true_up_mask = delta_true_vs_ctrl_tail >= min_true_delta
+    if not np.any(true_up_mask):
+        return float("nan")
+
+    required_delta = np.maximum(
+        min_true_delta,
+        min_recovery_ratio * delta_true_vs_ctrl_tail[true_up_mask],
+    )
+    recovered = delta_pred_vs_ctrl_tail[true_up_mask] >= required_delta
+    return float(np.mean(recovered))
+
+
+def compute_dtp_variance_retention_ratio(
+    y_pred: np.ndarray | sp.spmatrix,
+    y_true: np.ndarray | sp.spmatrix,
+    dtp_gene_mask: np.ndarray | Sequence[int] | Sequence[bool],
+    *,
+    min_true_var: float = 1e-4,
+) -> float:
+    """Compute single-cell variance retention ratio across DTP panel genes.
+
+    Returns the mean per-gene variance ratio ``Var(y_pred[:, g]) / Var(y_true[:, g])``
+    over DTP genes with ``Var(y_true[:, g]) >= min_true_var``. A centroid-collapsed
+    pseudobulk decoder yields ``0.0``; variance-preserving predictions approach ``1.0``.
+    """
+    pred = _to_dense_2d(y_pred, name="y_pred")
+    true = _to_dense_2d(y_true, name="y_true")
+    if pred.shape[1] != true.shape[1]:
+        raise ValueError(
+            f"Gene dimension mismatch: y_pred={pred.shape[1]}, y_true={true.shape[1]}."
+        )
+    dtp_idx = _resolve_gene_indices(dtp_gene_mask, true.shape[1], allow_empty=False)
+    var_true = np.var(true[:, dtp_idx], axis=0)
+    var_pred = np.var(pred[:, dtp_idx], axis=0)
+    active = var_true >= min_true_var
+    if not np.any(active):
+        return float("nan")
+    return float(np.mean(var_pred[active] / var_true[active]))
+
+
 def evaluate_distributional_metrics(
     adata_true: ad.AnnData,
     y_pred: np.ndarray | sp.spmatrix | ad.AnnData,
@@ -398,6 +536,25 @@ def evaluate_distributional_metrics(
         min_true_delta=min_true_delta,
         min_recovery_ratio=min_recovery_ratio,
     )
+    excess_recall = compute_excess_persister_recall_at_5pct(
+        pred_mat,
+        true_mat,
+        ctrl_mat,
+        dtp_mask,
+        tail_quantile=tail_quantile,
+        min_true_delta=min_true_delta,
+        min_recovery_ratio=min_recovery_ratio,
+    )
+    ctrl_tail_recall = compute_control_tail_persister_recall_at_5pct(
+        pred_mat,
+        true_mat,
+        ctrl_mat,
+        dtp_mask,
+        tail_quantile=tail_quantile,
+        min_true_delta=min_true_delta,
+        min_recovery_ratio=min_recovery_ratio,
+    )
+    var_ratio = compute_dtp_variance_retention_ratio(pred_mat, true_mat, dtp_mask)
 
     return DistributionalMetrics(
         rbf_mmd=mmd,
@@ -405,4 +562,7 @@ def evaluate_distributional_metrics(
         persister_recall_at_5pct=recall_5pct,
         n_pcs_used=n_pcs_used,
         n_dtp_genes_used=int(dtp_mask.sum()),
+        excess_persister_recall_at_5pct=excess_recall,
+        control_tail_persister_recall_at_5pct=ctrl_tail_recall,
+        dtp_variance_retention_ratio=var_ratio,
     )

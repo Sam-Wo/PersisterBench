@@ -83,18 +83,49 @@ def render_m4_paper_figures(
     )
 
     # =========================================================================
-    # Figure 1: Pseudobulk Mean-Shift Paradox vs. Persister Tail Fidelity
+    # Figure 1: Mean-Direction Gain vs. Single-Cell Variance Collapse
     # =========================================================================
-    fig1, (ax1a, ax1b) = plt.subplots(1, 2, figsize=(12.2, 4.8))
+    fig1, (ax1a, ax1b) = plt.subplots(1, 2, figsize=(12.6, 5.0))
     models = overall["model_name"].to_list()
     r_vals = overall["noise_corrected_pearson_delta"].fill_null(0.0).to_numpy()
     pr_vals = overall["persister_recall_at_5pct"].fill_null(0.0).to_numpy()
     mmd_vals = overall["rbf_mmd"].fill_null(0.0).to_numpy()
 
+    id_pr = 0.657
+    id_mmd = 0.330
+    if "Identity (No-Change)" in models:
+        id_idx = models.index("Identity (No-Change)")
+        id_pr = float(pr_vals[id_idx])
+        id_mmd = float(mmd_vals[id_idx])
+
+    # Shade region below Identity baseline where predicted variance collapses below untreated spread
+    ax1a.axhspan(-0.06, id_pr, color="#fef2f2", alpha=0.55, zorder=1)
+    ax1a.axhline(
+        id_pr,
+        color="#64748b",
+        linestyle="--",
+        linewidth=1.5,
+        zorder=2,
+    )
+    ax1a.text(
+        -0.05,
+        0.86,
+        f"Dashed line: Identity Null = {id_pr:.3f}\n(Shaded below: single-cell variance collapse)",
+        fontsize=7.9,
+        color="#475569",
+        bbox={
+            "boxstyle": "round,pad=0.22",
+            "facecolor": "#ffffff",
+            "edgecolor": "#cbd5e1",
+            "alpha": 0.92,
+        },
+        zorder=5,
+    )
+
     label_offsets = {
-        "Identity (No-Change)": (7, 5),
-        "Global Mean-Shift": (7, -5),
-        "Linear Ridge": (7, 5),
+        "Identity (No-Change)": (7, -14),
+        "Global Mean-Shift": (8, 5),
+        "Linear Ridge": (-66, 8),
         "CellGemma-Pseudobulk-ZeroShot": (-124, -4),
         "CellGemma-Subcluster-Mixture": (-118, 6),
         "CellGemma-FewShot-Aligned": (-112, -14),
@@ -127,9 +158,9 @@ def render_m4_paper_figures(
             fontsize=8.2,
         )
 
-    ax1a.set_xlabel("Noise-Corrected Pearson $\\Delta$ (Pseudobulk Mean Shift) $\\uparrow$")
-    ax1a.set_ylabel("Persister Recall@5% (Rare DTP Tail Recovery) $\\uparrow$")
-    ax1a.set_title("A. Mean-Shift Accuracy vs. Persister Tail Collapse")
+    ax1a.set_xlabel("Noise-Corrected Pearson $\\Delta$ (Pseudobulk Mean Direction) $\\uparrow$")
+    ax1a.set_ylabel("Persister Recall@5% (Raw Tail Fraction) $\\uparrow$")
+    ax1a.set_title("A. Mean-Direction Gain vs. Single-Cell Tail Collapse")
     ax1a.grid(True, linestyle="--", alpha=0.35)
     ax1a.set_xlim(-0.08, 0.76)
     ax1a.set_ylim(-0.06, 1.08)
@@ -137,15 +168,24 @@ def render_m4_paper_figures(
     y_pos = np.arange(len(models))
     bar_colors = [_color_for_model(m) for m in models]
     ax1b.barh(y_pos, mmd_vals, color=bar_colors, edgecolor="black", linewidth=0.6, height=0.62)
+    ax1b.axvline(
+        id_mmd,
+        color="#64748b",
+        linestyle="--",
+        linewidth=1.4,
+        label=f"Identity Null ({id_mmd:.3f})",
+    )
     ax1b.set_yticks(y_pos)
     ax1b.set_yticklabels(models, fontsize=9)
     ax1b.invert_yaxis()
     ax1b.set_xlabel("Single-Cell RBF-MMD in 50-PC + DTP Space $\\downarrow$ (Lower is Better)")
-    ax1b.set_title("B. Single-Cell Distributional Fidelity (RBF-MMD)")
+    ax1b.set_title("B. Single-Cell Distributional Distance (RBF-MMD)")
+    ax1b.legend(loc="lower right", fontsize=8.0, frameon=True)
     ax1b.grid(True, axis="x", linestyle="--", alpha=0.35)
 
     fig1.suptitle(
-        "PersisterBench Figure 1 — The Pseudobulk Mean-Shift vs. Persister Tail Paradox",
+        "PersisterBench Figure 1 — Mean-Direction Accuracy vs. "
+        "Single-Cell Distributional Collapse (n = 21 Conditions)",
         y=1.02,
         fontweight="bold",
     )

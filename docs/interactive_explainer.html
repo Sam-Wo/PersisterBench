@@ -140,8 +140,8 @@
     <canvas id="viz"></canvas>
 
     <div class="footer">
-      <span id="status-left">Red: Euclidean straight-line ODE drifts off unit sphere (Tier-2 r = -0.37, MSE = 0.38)</span>
-      <span id="status-right" class="mono">Green: Tangent v_perp + pull-back stays on ||z|| = 1 (r = +0.53)</span>
+      <span id="status-left">Red: Unconstrained Euclidean ODE leaves ||z|| = 1 (Tier-2 r = -0.37, MSE = 0.376)</span>
+      <span id="status-right" class="mono">Green: Tangent v_perp + pull-back matches Ridge r (0.508 vs 0.515; tail 0.302 &lt; Identity 0.657)</span>
     </div>
   </div>
 
@@ -171,11 +171,11 @@
         tabSphere.className = mode === 'sphere' ? 'active' : '';
         tabGemma.className = mode === 'gemma' ? 'active' : '';
         if (mode === 'sphere') {
-          statusLeft.textContent = 'Red: Euclidean straight-line ODE drifts off unit sphere (Tier-2 r = -0.37, MSE = 0.38)';
-          statusRight.textContent = 'Green: Tangent v_perp + pull-back stays on ||z|| = 1 (r = +0.53)';
+          statusLeft.textContent = 'Red: Unconstrained Euclidean ODE leaves ||z|| = 1 (Tier-2 r = -0.37, MSE = 0.376)';
+          statusRight.textContent = 'Green: Tangent v_perp + pull-back matches Ridge r (0.508 vs 0.515; tail 0.302 < Identity 0.657)';
         } else {
-          statusLeft.textContent = 'Orange: Whole-tumor average prompt collapses 5% persisters (Recall@5% = 0.07)';
-          statusRight.textContent = 'Pink: Subcluster prompts emit +MET +SLC3A2 +CLDN6 (Recall = 0.22-0.50)';
+          statusLeft.textContent = 'Orange: Whole-tumor average prompt collapses single-cell spread (Recall@5% = 0.070 vs Identity 0.657)';
+          statusRight.textContent = 'Pink: Subclusters recover partial tail (0.172-0.223 < Identity 0.657); P@10 = 0.171 (~Ridge 0.167)';
         }
         draw();
       }
@@ -226,7 +226,7 @@
 
         ctx.font = '12.5px sans-serif';
         ctx.fillStyle = muted;
-        ctx.fillText('Off-Manifold Dead Space (||z|| > 1: Decoder explodes)', Math.max(12, cx + R * 0.18), 24);
+        ctx.fillText('Off-Sphere Drift (||z|| > 1: linear readout degrades)', Math.max(12, cx + R * 0.18), 24);
 
         ctx.save();
         ctx.strokeStyle = border;
@@ -275,7 +275,7 @@
         });
         ctx.font = 'bold 12.5px sans-serif';
         ctx.fillStyle = okCol;
-        ctx.fillText('5% Persister State', Math.min(w - 135, xTarget - 20), yTarget + 24);
+        ctx.fillText('Treated Manifold Target', Math.min(w - 165, xTarget - 26), yTarget + 24);
 
         const eucEndX = x0 + (R * 1.48) * t;
         const eucEndY = y0 - (R * 0.72) * t;
@@ -431,7 +431,7 @@
         });
         ctx.font = 'bold 12px sans-serif';
         ctx.fillStyle = pinkCol;
-        ctx.fillText('Bimodal Tail + ADC Hits (#1 P@10)', Math.min(w - 215, rightX - 94), botY + 36);
+        ctx.fillText('Partial Tail (0.17-0.22 < Id 0.66)', Math.min(w - 225, rightX - 96), botY + 36);
       }
 
       function draw() {

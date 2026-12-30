@@ -4,6 +4,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .hf_staging/
+reports/academic_appendix_arc_state/
 dist/
 build/
 *.egg-info/
