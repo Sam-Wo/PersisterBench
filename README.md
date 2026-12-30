@@ -12,6 +12,8 @@
 - **Technical Specification:** [SPEC.md](SPEC.md)
 - **Optional Non-Commercial Academic Plugin (`ArcInstitute/state`):** [runners/plugin_arc_state/README.md](runners/plugin_arc_state/README.md)
 
+![PersisterBench Visual Explainer](reports/figures/fig0_virtual_cell_architecture_explainer.png)
+
 ---
 
 ## Core Scientific Takeaways (9 Strictly Unseen Cohorts, `22,096` Cells, 21 Perturbation Conditions)
