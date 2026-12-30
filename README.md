@@ -10,7 +10,10 @@
 - **Benchmark Dataset Card:** [docs/DATASET_CARD.md](docs/DATASET_CARD.md)
 - **Cloud Execution Guide (GCP / Modal / SkyPilot):** [docs/REMOTE_EXECUTION_GUIDE.md](docs/REMOTE_EXECUTION_GUIDE.md)
 - **Technical Specification:** [SPEC.md](SPEC.md)
+- **Interactive Spherical Flow & Subcluster Animation (Live Web Demo):** [https://sam-wo.github.io/PersisterBench/interactive_explainer.html](https://sam-wo.github.io/PersisterBench/interactive_explainer.html) *(source: [docs/interactive_explainer.html](docs/interactive_explainer.html))*
 - **Optional Non-Commercial Academic Plugin (`ArcInstitute/state`):** [runners/plugin_arc_state/README.md](runners/plugin_arc_state/README.md)
+
+![PersisterBench Spherical Tangent Flow Animation](reports/figures/fig0_spherical_flow_animation.gif)
 
 ![PersisterBench Visual Explainer](reports/figures/fig0_virtual_cell_architecture_explainer.png)
 

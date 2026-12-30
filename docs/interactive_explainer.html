@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PersisterBench — Interactive Spherical Flow &amp; Subcluster Explainer</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --card: #f8fafc;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0b6e4f;
+      --primary-fg: #ffffff;
+      --err: #dc2626;
+      --ok: #059669;
+      --accent: #2563eb;
+      --warn: #d97706;
+      --pink: #db2777;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --card: #111827;
+        --fg: #e2e8f0;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #10b981;
+        --primary-fg: #052e16;
+        --err: #ef4444;
+        --ok: #10b981;
+        --accent: #3b82f6;
+        --warn: #f59e0b;
+        --pink: #ec4899;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 4px 0;
+    }
+    p.sub {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .tabs, .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+    }
+    button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    canvas {
+      width: 100%;
+      height: 320px;
+      display: block;
+      margin: 10px 0;
+    }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--fg); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>PersisterBench — Virtual-Cell Geometry &amp; Subcluster Interactive Explainer</h1>
+    <p class="sub">
+      Interactive companion to <a href="https://github.com/Sam-Wo/PersisterBench">Sam-Wo/PersisterBench</a>
+      &amp; <a href="https://huggingface.co/datasets/Sam-Wo/PersisterBench">Hugging Face Dataset</a>
+      (9 unseen oncology cohorts, 22,096 single cells, 21 perturbation conditions).
+    </p>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tab-sphere" type="button" class="active">1. Spherical Flow (Tahoe-x1 / SE-600M)</button>
+        <button id="tab-gemma" type="button">2. Gene-Sentence Subclusters (CellGemma-E4B)</button>
+      </div>
+      <div class="controls">
+        <button id="play-btn" type="button">Pause</button>
+        <label style="display:flex;align-items:center;gap:6px;color:var(--muted);">
+          <span>Drug Time t</span>
+          <input id="t-slider" type="range" min="0" max="100" value="85" />
+        </label>
+        <span id="t-readout" class="mono">t=0.85</span>
+      </div>
+    </div>
+
+    <canvas id="viz"></canvas>
+
+    <div class="footer">
+      <span id="status-left">Red: Euclidean straight-line ODE drifts off unit sphere (Tier-2 r = -0.37, MSE = 0.38)</span>
+      <span id="status-right" class="mono">Green: Tangent v_perp + pull-back stays on ||z|| = 1 (r = +0.53)</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('viz');
+      const ctx = canvas.getContext('2d');
+      const slider = document.getElementById('t-slider');
+      const readout = document.getElementById('t-readout');
+      const playBtn = document.getElementById('play-btn');
+      const tabSphere = document.getElementById('tab-sphere');
+      const tabGemma = document.getElementById('tab-gemma');
+      const statusLeft = document.getElementById('status-left');
+      const statusRight = document.getElementById('status-right');
+
+      let mode = 'sphere';
+      let t = 0.85;
+      let playing = true;
+      let lastTs = performance.now();
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function setTab(nextMode) {
+        mode = nextMode;
+        tabSphere.className = mode === 'sphere' ? 'active' : '';
+        tabGemma.className = mode === 'gemma' ? 'active' : '';
+        if (mode === 'sphere') {
+          statusLeft.textContent = 'Red: Euclidean straight-line ODE drifts off unit sphere (Tier-2 r = -0.37, MSE = 0.38)';
+          statusRight.textContent = 'Green: Tangent v_perp + pull-back stays on ||z|| = 1 (r = +0.53)';
+        } else {
+          statusLeft.textContent = 'Orange: Whole-tumor average prompt collapses 5% persisters (Recall@5% = 0.07)';
+          statusRight.textContent = 'Pink: Subcluster prompts emit +MET +SLC3A2 +CLDN6 (Recall = 0.22-0.50)';
+        }
+        draw();
+      }
+
+      tabSphere.addEventListener('click', () => setTab('sphere'));
+      tabGemma.addEventListener('click', () => setTab('gemma'));
+
+      slider.addEventListener('input', () => {
+        playing = false;
+        playBtn.textContent = 'Play';
+        t = Number(slider.value) / 100;
+        readout.textContent = 't=' + t.toFixed(2);
+        draw();
+      });
+
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        lastTs = performance.now();
+      });
+
+      function drawArrow(x1, y1, x2, y2, color, width, dashed) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const head = 7;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang - Math.PI / 6), y2 - head * Math.sin(ang - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(ang + Math.PI / 6), y2 - head * Math.sin(ang + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSphereView(w, h, fg, muted, border, errCol, okCol, accentCol) {
+        const cx = w * 0.44;
+        const cy = h * 0.86;
+        const R = Math.min(w * 0.35, h * 0.68);
+
+        ctx.font = '12.5px sans-serif';
+        ctx.fillStyle = muted;
+        ctx.fillText('Off-Manifold Dead Space (||z|| > 1: Decoder explodes)', Math.max(12, cx + R * 0.18), 24);
+
+        ctx.save();
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy - R * 0.38, R * 0.92, R * 0.14, 0, Math.PI, 2 * Math.PI);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = fg;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, Math.PI * 1.04, Math.PI * 1.96);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.font = '12px monospace';
+        ctx.fillStyle = muted;
+        ctx.fillText('Unit Hypersphere ||z||_2 = 1.00', cx - R * 0.95, cy - 8);
+
+        const a0 = -Math.PI * 0.78;
+        const a1 = -Math.PI * 0.22;
+        const x0 = cx + R * Math.cos(a0);
+        const y0 = cy + R * Math.sin(a0);
+        const xTarget = cx + R * Math.cos(a1);
+        const yTarget = cy + R * Math.sin(a1);
+
+        [[-8, 5], [6, -6], [-3, -9], [9, 3], [0, 0]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(x0 + dx * 0.6, y0 + dy * 0.6, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = accentCol;
+          ctx.fill();
+        });
+        ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillStyle = fg;
+        ctx.fillText('Untreated Cells', Math.max(8, x0 - 44), y0 - 16);
+
+        [[-6, -5], [7, 4], [-4, 7], [5, -6], [0, 0]].forEach(([dx, dy]) => {
+          ctx.beginPath();
+          ctx.arc(xTarget + dx * 0.6, yTarget + dy * 0.6, 4.8, 0, Math.PI * 2);
+          ctx.strokeStyle = okCol;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        });
+        ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillStyle = okCol;
+        ctx.fillText('5% Persister State', Math.min(w - 135, xTarget - 20), yTarget + 24);
+
+        const eucEndX = x0 + (R * 1.48) * t;
+        const eucEndY = y0 - (R * 0.72) * t;
+        drawArrow(x0, y0, eucEndX, eucEndY, errCol, 2.2, true);
+        ctx.beginPath();
+        ctx.arc(eucEndX, eucEndY, 5.8, 0, Math.PI * 2);
+        ctx.fillStyle = errCol;
+        ctx.fill();
+
+        const normEuc = Math.hypot(eucEndX - cx, eucEndY - cy) / R;
+        ctx.font = '12px monospace';
+        ctx.fillStyle = errCol;
+        ctx.fillText(
+          'Euclidean ODE (||z||=' + normEuc.toFixed(2) + ')',
+          Math.min(w - 195, eucEndX + 8),
+          Math.max(38, eucEndY + 4)
+        );
+
+        const nSteps = 5;
+        const activeAngle = a0 + (a1 - a0) * t;
+        ctx.save();
+        ctx.strokeStyle = okCol;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, a0, activeAngle);
+        ctx.stroke();
+        ctx.restore();
+
+        for (let k = 0; k < nSteps; k++) {
+          const frac0 = k / nSteps;
+          const frac1 = (k + 1) / nSteps;
+          if (t <= frac0) break;
+          const subT = Math.min(1, (t - frac0) / (frac1 - frac0));
+          const angK = a0 + (a1 - a0) * frac0;
+          const dAng = ((a1 - a0) / nSteps) * subT;
+          const px = cx + R * Math.cos(angK);
+          const py = cy + R * Math.sin(angK);
+          const tx = -Math.sin(angK);
+          const ty = Math.cos(angK);
+          const stepLen = R * Math.tan(dAng) * 1.18;
+          const tangTipX = px + tx * stepLen;
+          const tangTipY = py + ty * stepLen;
+          const retractAng = angK + dAng;
+          const rx = cx + R * Math.cos(retractAng);
+          const ry = cy + R * Math.sin(retractAng);
+
+          ctx.save();
+          ctx.strokeStyle = okCol;
+          ctx.globalAlpha = 0.6;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(tangTipX, tangTipY);
+          ctx.stroke();
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(tangTipX, tangTipY);
+          ctx.lineTo(rx, ry);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const sx = cx + R * Math.cos(activeAngle);
+        const sy = cy + R * Math.sin(activeAngle);
+        const vtx = -Math.sin(activeAngle) * 36;
+        const vty = Math.cos(activeAngle) * 36;
+        drawArrow(sx, sy, sx + vtx, sy + vty, okCol, 1.9, false);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 6.8, 0, Math.PI * 2);
+        ctx.fillStyle = okCol;
+        ctx.fill();
+        ctx.font = '12px monospace';
+        ctx.fillStyle = okCol;
+        ctx.fillText('v_perp (tangent)', Math.min(w - 135, sx + vtx + 6), sy + vty - 4);
+      }
+
+      function drawGemmaView(w, h, fg, muted, border, warnCol, pinkCol, accentCol) {
+        const leftX = w * 0.14;
+        const midX = w * 0.48;
+        const rightX = w * 0.80;
+        const topY = h * 0.28;
+        const botY = h * 0.73;
+
+        ctx.font = 'bold 12.5px sans-serif';
+        ctx.fillStyle = fg;
+        ctx.fillText('Untreated Tumor', 14, 22);
+        ctx.fillText('Prompt / Rollouts', midX - 58, 22);
+        ctx.fillText('Predicted Post-Drug Cells', Math.min(w - 185, rightX - 72), 22);
+
+        for (let i = 0; i < 14; i++) {
+          const ang = (i / 14) * Math.PI * 2;
+          const rad = 10 + (i % 3) * 7;
+          ctx.beginPath();
+          ctx.arc(leftX, topY + 12 + Math.sin(ang) * rad * 0.8, 4.0, 0, Math.PI * 2);
+          ctx.fillStyle = accentCol;
+          ctx.fill();
+        }
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = muted;
+        ctx.fillText('95% Bulk Subcluster', 14, topY + 48);
+
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.arc(leftX - 10 + i * 7, botY, 4.8, 0, Math.PI * 2);
+          ctx.fillStyle = pinkCol;
+          ctx.fill();
+        }
+        ctx.fillStyle = pinkCol;
+        ctx.fillText('5% Primed Subcluster', 14, botY + 26);
+
+        const prog = Math.max(0.08, t);
+        drawArrow(leftX + 32, topY + 10, midX - 74, topY + 10, warnCol, 1.8, true);
+        ctx.strokeStyle = warnCol;
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(midX - 70, topY - 14, 140, 48);
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = warnCol;
+        ctx.fillText('Mode A: 1 Average', midX - 58, topY + 4);
+        ctx.font = '12px monospace';
+        ctx.fillStyle = muted;
+        ctx.fillText('-MKI67 +FOS ...', midX - 58, topY + 22);
+
+        const aPredX = midX + 74 + (rightX - midX - 88) * prog;
+        drawArrow(midX + 72, topY + 10, aPredX - 10, topY + 10, warnCol, 1.8, true);
+        ctx.beginPath();
+        ctx.arc(aPredX, topY + 10, 7.2, 0, Math.PI * 2);
+        ctx.fillStyle = warnCol;
+        ctx.fill();
+        ctx.font = '12px sans-serif';
+        ctx.fillStyle = warnCol;
+        ctx.fillText('Collapsed Blob (0-7% tail)', Math.min(w - 175, rightX - 70), topY + 40);
+
+        drawArrow(leftX + 32, botY, midX - 74, botY, pinkCol, 2.0, false);
+        ctx.strokeStyle = pinkCol;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(midX - 70, botY - 22, 140, 56);
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = pinkCol;
+        ctx.fillText('Mode B+C: Mixture', midX - 58, botY - 4);
+        ctx.font = '12px monospace';
+        ctx.fillStyle = fg;
+        ctx.fillText('+MET +SLC3A2', midX - 58, botY + 12);
+        ctx.fillText('+CLDN6 +ERBB3', midX - 58, botY + 28);
+
+        const bPredX = midX + 74 + (rightX - midX - 88) * prog;
+        drawArrow(midX + 72, botY, bPredX - 16, botY, pinkCol, 2.0, false);
+        const spread = 20 * prog;
+        [[-spread, -10], [-spread * 0.6, 8], [spread * 0.9, -12], [spread * 1.1, 4], [spread * 0.7, 13]].forEach(([dx, dy], idx) => {
+          ctx.beginPath();
+          ctx.arc(bPredX + dx, botY + dy, idx >= 2 ? 5.2 : 4.0, 0, Math.PI * 2);
+          ctx.fillStyle = idx >= 2 ? pinkCol : accentCol;
+          ctx.fill();
+        });
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillStyle = pinkCol;
+        ctx.fillText('Bimodal Tail + ADC Hits (#1 P@10)', Math.min(w - 215, rightX - 94), botY + 36);
+      }
+
+      function draw() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(320, rect.width);
+        const h = 320;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        drawSphereView.call;
+        const fg = cssVar('--fg');
+        const muted = cssVar('--muted');
+        const border = cssVar('--border');
+        const errCol = cssVar('--err');
+        const okCol = cssVar('--ok');
+        const accentCol = cssVar('--accent');
+        const warnCol = cssVar('--warn');
+        const pinkCol = cssVar('--pink');
+
+        if (mode === 'sphere') {
+          drawSphereView(w, h, fg, muted, border, errCol, okCol, accentCol);
+        } else {
+          drawGemmaView(w, h, fg, muted, border, warnCol, pinkCol, accentCol);
+        }
+      }
+
+      function tick(now) {
+        if (playing) {
+          const dt = (now - lastTs) / 1000;
+          t += dt * 0.24;
+          if (t > 1.0) t = 0.05;
+          slider.value = String(Math.round(t * 100));
+          readout.textContent = 't=' + t.toFixed(2);
+          draw();
+        }
+        lastTs = now;
+        requestAnimationFrame(tick);
+      }
+
+      window.addEventListener('resize', draw);
+      draw();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

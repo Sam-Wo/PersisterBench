@@ -39,6 +39,10 @@ configs:
 
 **PersisterBench** evaluates whether modern virtual-cell foundation models accurately recover rare ($\le 5\text{--}10\%$) **drug-tolerant persister (DTP)** survivor subpopulations, cross-assay clinical tumor transitions (`Parse Evercode` $\to$ `10x Genomics` / `Smart-seq2`), and actionable pharmacology targets (drug-upregulated surfaceome antigens for sequential ADC/bispecific therapy and ABC-efflux / RTK-bypass escape programs).
 
+- **Live Interactive Geometry & Subcluster Explainer:** [https://sam-wo.github.io/PersisterBench/interactive_explainer.html](https://sam-wo.github.io/PersisterBench/interactive_explainer.html)
+
+![PersisterBench Spherical Tangent Flow Animation](figures/fig0_spherical_flow_animation.gif)
+
 ---
 
 ## 1. Motivation & Core Scientific Finding

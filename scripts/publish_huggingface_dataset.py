@@ -156,13 +156,18 @@ def stage_lightweight_hf_bundle(
     if parquet_count == 0:
         raise FileNotFoundError(f"No validated .parquet leaderboards found under {lb_dir}.")
 
-    # Publication figures (PNG + SVG)
+    # Publication figures (PNG + SVG + GIF) & standalone interactive HTML explainer
     fig_dir = repo_root / "reports" / "figures"
     if fig_dir.exists():
         for fig_path in sorted(fig_dir.iterdir()):
-            if fig_path.is_file() and fig_path.suffix.lower() in {".png", ".svg"}:
+            if fig_path.is_file() and fig_path.suffix.lower() in {".png", ".svg", ".gif"}:
                 assert_apache2_clean_path(fig_path.relative_to(repo_root))
                 copy_pairs.append((fig_path, staging_dir / "figures" / fig_path.name))
+
+    interactive_html = repo_root / "docs" / "interactive_explainer.html"
+    if interactive_html.exists():
+        assert_apache2_clean_path(interactive_html.relative_to(repo_root))
+        copy_pairs.append((interactive_html, staging_dir / "figures" / interactive_html.name))
 
     # Audited dataset/panel manifests & split JSONs
     cfg_dir = repo_root / "configs"
